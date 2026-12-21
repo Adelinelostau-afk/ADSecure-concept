@@ -455,7 +455,7 @@ function texteRelance(f,niveau){
 }
 
 function modalRelancesImpayes(){
-  const enRetard=FACTURES.filter(f=>facEnCompta(f)&&facStatutReel(f)==="retard");
+  const enRetard=FACTURES.filter(f=>facCreance(f)&&facStatutReel(f)==="retard");
   if(enRetard.length===0){alert("Aucune facture en retard");return;}
   showModal("📨 Relances impayés",`
     <div class="info-box" style="margin-bottom:14px">Sélectionnez une facture pour générer le texte de relance adapté au niveau de retard.</div>

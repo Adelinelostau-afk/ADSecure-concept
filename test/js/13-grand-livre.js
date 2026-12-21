@@ -11,7 +11,7 @@ function glcEsc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</
 function glcEur(n){return (Number(n)||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2});}
 function glcR(n){return Math.round((Number(n)||0)*100)/100;}
 function glcFacturesClient(c){
-  return FACTURES.filter(f=>facEnCompta(f)&&(f.clientId===c.id||(!f.clientId&&f.client&&f.client===c.nom))&&f.statut!=="brouillon"&&f.statut!=="annulee");
+  return FACTURES.filter(f=>facCreance(f)&&(f.clientId===c.id||(!f.clientId&&f.client&&f.client===c.nom))&&f.statut!=="brouillon"&&f.statut!=="annulee");
 }
 function glcBCClient(c){ return BCCLIENTS.filter(b=>b.clientId===c.id); }
 // Retrouve la chaîne devis → bon de commande → facture
