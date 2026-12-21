@@ -33,8 +33,8 @@ function renderFacturesCard(){
 function renderFactures(){
   const actives=FACTURES.filter(f=>facEnCompta(f)&&!["brouillon","annulee"].includes(f.statut));
   const totalEncaisse=actives.reduce((s,f)=>s+facPaye(f),0);
-  const totalReste=actives.filter(f=>facStatutReel(f)!=="payee").reduce((s,f)=>s+facReste(f),0);
-  const enRetard=FACTURES.filter(f=>facEnCompta(f)&&facStatutReel(f)==="retard");
+  const totalReste=FACTURES.filter(f=>facCreance(f)&&!["brouillon","annulee"].includes(f.statut)&&facStatutReel(f)!=="payee").reduce((s,f)=>s+facReste(f),0);
+  const enRetard=FACTURES.filter(f=>facCreance(f)&&facStatutReel(f)==="retard");
   const resteRetard=enRetard.reduce((s,f)=>s+facReste(f),0);
   return `
     <div class="kpi-grid">
@@ -613,7 +613,7 @@ function rpCandidats(t){
     });
     return L;
   }
-  const L=FACTURES.filter(f=>facEnCompta(f)&&!["brouillon","annulee"].includes(f.statut)&&facStatutReel(f)!=="payee"&&facReste(f)>0).map(f=>{
+  const L=FACTURES.filter(f=>facCreance(f)&&!["brouillon","annulee"].includes(f.statut)&&facStatutReel(f)!=="payee"&&facReste(f)>0).map(f=>{
     const cli=CLIENTS.find(c=>c.id===f.clientId)||CLIENTS.find(c=>c.nom===f.client);
     return {type:"fac",id:f.id,ref:f.num,tiers:f.client||(cli&&cli.nom)||"",contact:cli&&cli.contact||"",reste:facReste(f),refs:[f.num],date:facDate(f)||""};});
   FACTURES.filter(f=>facEnCompta(f)&&!["brouillon","annulee"].includes(f.statut)).forEach(f=>{

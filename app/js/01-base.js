@@ -412,6 +412,8 @@ function facDate(f){ return f.date||(f.ech?addDays(f.ech,-30):""); }
 function comptaDepuis(){ return (typeof TH!=="undefined"&&TH&&TH.compteDepuis)||""; }
 function dateEnCompta(d){ const dd=comptaDepuis(); return !dd||!d||String(d).slice(0,10)>=dd; }
 function facEnCompta(f){ return dateEnCompta(facDate(f)); }
+// Créance : une facture qui reste due compte toujours, même émise avant la date de démarrage de la comptabilité
+function facCreance(f){ return facEnCompta(f)||(!["brouillon","annulee"].includes(f.statut)&&facStatutReel(f)!=="payee"&&facReste(f)>0.004); }
 // Taux de TVA par défaut des ventes (Martinique : 8,5 %)
 const TVA_DEFAUT=8.5;
 function fTaux(t){ return String(Number(t)||0).replace(".",",")+" %"; }
@@ -1028,7 +1030,7 @@ let UNITES=["unité","forfait","heure","jour","m","m²","ml (mètre linéaire)",
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 function badge(label,bg,color){return `<span class="badge" style="background:${bg};color:${color}">${label}</span>`;}
-function alertCount(){return FACTURES.filter(f=>facEnCompta(f)&&facStatutReel(f)==="retard").length+STOCK.filter(s=>s.qte<s.seuil).length+TACHES.filter(t=>!t.done&&t.prio==="haute").length+PROSPECTS.filter(p=>p.date&&p.date<=getToday()&&p.stage!=="gagne"&&p.stage!=="perdu").length;}
+function alertCount(){return FACTURES.filter(f=>facCreance(f)&&facStatutReel(f)==="retard").length+STOCK.filter(s=>s.qte<s.seuil).length+TACHES.filter(t=>!t.done&&t.prio==="haute").length+PROSPECTS.filter(p=>p.date&&p.date<=getToday()&&p.stage!=="gagne"&&p.stage!=="perdu").length;}
 function activeRubs(){return [...RUBS].sort((a,b)=>a.ordre-b.ordre).filter(r=>r.actif);}
 function kpi(label,value,color,small){return`<div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value${small?" small":""}" style="color:${color||TH.c1}">${value}</div></div>`;}
 function weekStart(offset){const d=new Date();const day=d.getDay()===0?6:d.getDay()-1;d.setDate(d.getDate()-day+(offset||0)*7);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}

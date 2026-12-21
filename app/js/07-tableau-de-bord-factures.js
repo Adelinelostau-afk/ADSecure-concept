@@ -205,8 +205,8 @@ function dbwHero(){
   const ws=weekStart(0);const we=addDays(ws,6);
   const evSem=EVENTS.filter(e=>e.date>=ws&&e.date<=we);
   const stAl=STOCK.filter(s=>s.qte<s.seuil);
-  const facR=FACTURES.filter(f=>facEnCompta(f)&&facStatutReel(f)==="retard");
-  const ca=FACTURES.filter(f=>facEnCompta(f)&&!["brouillon","annulee","payee"].includes(facStatutReel(f))).reduce((s,f)=>s+facReste(f),0);
+  const facR=FACTURES.filter(f=>facCreance(f)&&facStatutReel(f)==="retard");
+  const ca=FACTURES.filter(f=>facCreance(f)&&!["brouillon","annulee","payee"].includes(facStatutReel(f))).reduce((s,f)=>s+facReste(f),0);
   const tUrg=TACHES.filter(t=>!t.done&&t.prio==="haute");
   return `<div class="db-hero" style="background:linear-gradient(135deg,${TH.sidebar} 0%,${TH.c1} 55%,${TH.c2} 100%)">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;position:relative;z-index:1">
@@ -231,7 +231,7 @@ function dbwHero(){
 }
 function dbwAlertes(){
   const stAl=STOCK.filter(s=>s.qte<s.seuil);
-  const facR=FACTURES.filter(f=>facEnCompta(f)&&facStatutReel(f)==="retard");
+  const facR=FACTURES.filter(f=>facCreance(f)&&facStatutReel(f)==="retard");
   const ctrAl=contratsAlertesL215();
   const prR=pipeRelancesDues();
   if(!facR.length&&!stAl.length&&!ctrAl.length&&!prR.length) return `<div class="section-card"><div class="section-head"><div><div class="section-title">⚠️ Alertes</div><div class="section-sub">Rien à signaler</div></div></div><div style="padding:22px;text-align:center;font-size:13px;color:rgba(26,33,24,0.38)">Aucune alerte en cours 🎉</div></div>`;
