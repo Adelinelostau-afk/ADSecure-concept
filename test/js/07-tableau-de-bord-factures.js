@@ -530,7 +530,12 @@ function saveFacture(id){
     tva,lignes,
     ttc:Math.round(ht*(1+tva/100)*100)/100
   };
-  if(id){FACTURES=FACTURES.map(f=>f.id===id?{...f,...obj}:f);logActivity("Modification facture",obj.num);}
+  if(id){
+    const avant=FACTURES.find(f=>f.id===id);
+    const lies=avant?BCCLIENTS.filter(b=>bcFacture(b)===avant):[];
+    FACTURES=FACTURES.map(f=>f.id===id?{...f,...obj}:f);
+    lies.forEach(b=>{b.factureId=id;b.factureNum=obj.num;});   // le bon de commande suit le nouveau numéro
+    logActivity("Modification facture",obj.num);}
   else{FACTURES.push({...obj,id:uid()});logActivity("Création facture",obj.num);}
   closeModal();renderPage();renderNav();
 }

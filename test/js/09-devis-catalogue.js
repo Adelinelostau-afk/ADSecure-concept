@@ -98,7 +98,7 @@ function renderDevis(){
               <td style="font-size:12px;color:#64748b">${b.refChantier||"—"}</td>
               <td style="font-size:12px;color:#64748b">${b.date?fDate(b.date):"—"}</td>
               <td style="font-weight:700">${fMoney(devisTTC(b))}${bccPaye(b)>0?`<div style="font-size:10px;font-weight:600;color:#15803d">Réglé : ${fMoney(bccPaye(b))}</div>`:""}</td>
-              <td><span class="badge" style="background:${bg};color:${col}">${lbl}${b.factureNum?" · "+b.factureNum:""}</span></td>
+              <td><span class="badge" style="background:${bg};color:${col}">${lbl}${(()=>{const fb=typeof bcFacture==="function"?bcFacture(b):null;const n=fb?fb.num:b.factureNum;return n?" · "+n:"";})()}</span></td>
               <td><div style="display:flex;gap:5px">
                 ${b.statut!=="facture"?`<button class="btn-sm" onclick="modalPaiementBCC('${b.id}')" title="Enregistrer un règlement" style="border-color:#86efac;background:#f0fdf4;color:#15803d">💰</button>`:""}
                 <button class="btn-sm" onclick="genererBCClientPDF('${b.id}')" title="PDF" style="border-color:#86efac;background:#f0fdf4;color:#15803d">📄</button>
