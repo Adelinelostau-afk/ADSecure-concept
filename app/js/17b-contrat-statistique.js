@@ -295,29 +295,49 @@ function genererContratStatPDF(clientId){
 
 // ══ Option « étude statistique » du contrat de maintenance professionnel (17-contrats.js) ══
 // Sans l'option, le contrat de maintenance sort identique au mot près.
+// Durée de l'option : 0 = même durée que le contrat, sinon nombre de mois à partir du démarrage de l'étude
+const OPT_STAT_DUREES=[3,6,12,24,36,48,60];
+function optDureeChamp(id){
+  return `<div class="field"><label>Durée de l'option</label><select id="${id}" onchange="document.getElementById('${id}-autre').style.display=this.value==='autre'?'block':'none'">
+      <option value="0">Même durée que le contrat</option>
+      ${OPT_STAT_DUREES.map(n=>`<option value="${n}">${n} mois${n>=12?` (${n/12} an${n>12?"s":""})`:""}</option>`).join("")}
+      <option value="autre">Autre durée…</option></select>
+    <input type="number" inputmode="numeric" min="1" max="${CONTRAT_DUREE_MAX}" step="1" id="${id}-autre" placeholder="Nombre de mois" style="margin-top:6px;display:none"/></div>`;
+}
+function optDureeLire(id){
+  const e=document.getElementById(id); if(!e) return 0;
+  if(e.value!=="autre") return Number(e.value);
+  const n=Number(document.getElementById(id+"-autre").value);
+  return Number.isInteger(n)&&n>=1&&n<=CONTRAT_DUREE_MAX?n:null;
+}
+const OPT_DUREE_ERREUR=`Indiquez la durée de l'option en mois entiers, entre 1 et ${CONTRAT_DUREE_MAX}.`;
 function optStatChamps(c){
   const prix=(c.contratStat&&c.contratStat.prixStat)||"";
   return `<div style="border:1.5px solid #3286A033;background:#3286A00d;border-radius:9px;padding:10px 12px;margin:4px 0 8px">
     <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;cursor:pointer"><input type="checkbox" id="ctr-optstat" onchange="document.getElementById('ctr-optstat-det').style.display=this.checked?'block':'none'"/> 📊 Ajouter l'option étude statistique (surcoût mensuel)</label>
     <div id="ctr-optstat-det" style="display:none;margin-top:8px">
       <div class="field" style="margin-bottom:4px"><label>Surcoût de l'option (€ HT / mois)</label><input type="number" min="0" step="0.01" id="ctr-optstat-prix" value="${cstatAttr(prix)}"/></div>
+      ${optDureeChamp("ctr-optstat-duree")}
       <div style="font-size:11.5px;color:#64748b">S'ajoute à la mensualité du forfait. Client professionnel uniquement. Facturée à partir du démarrage de l'étude.</div>
     </div>
   </div>`;
 }
 function optStatLire(){
   const e=document.getElementById("ctr-optstat"); if(!e||!e.checked) return null;
-  return {prixHT:cstatNb(document.getElementById("ctr-optstat-prix").value)};
+  return {prixHT:cstatNb(document.getElementById("ctr-optstat-prix").value),dureeMois:optDureeLire("ctr-optstat-duree")};
 }
 function optStatControle(opts){
   if(!opts.optStat) return true;
   if(opts.version!=="pro"){ alert("L'option étude statistique est réservée aux clients professionnels : choisissez la version « Client professionnel »."); return false; }
   if(!opts.optStat.prixHT){ alert("Indiquez le prix mensuel de l'option étude statistique."); return false; }
+  if(opts.optStat.dureeMois===null){ alert(OPT_DUREE_ERREUR); return false; }
+  if(opts.optStat.dureeMois>opts.dureeMois){ alert(`L'option (${opts.optStat.dureeMois} mois) ne peut pas durer plus longtemps que le contrat (${opts.dureeMois} mois).`); return false; }
   return true;
 }
 function contratStatRecap(m){
   const o=m.optStat.prixHT, tot=ctrArrondi(Number(m.prixHT||0)+o);
   return [["Option étude statistique",`${ctrEur(o)} HT, soit ${ctrEur(ctrTTC(o))} TTC par mois, à partir du démarrage de l'étude`],
+    ...(m.optStat.dureeMois?[["Durée de l'option",`${m.optStat.dureeMois} mois à partir du démarrage de l'étude`]]:[]),
     ...(m.forfait||m.prixPerso?[["Total mensuel, option démarrée",`${ctrEur(tot)} HT, soit ${ctrEur(ctrTTC(tot))} TTC`]]:[])];
 }
 function ctrArrondi(n){ return Math.round(n*100)/100; }
@@ -339,6 +359,8 @@ function CONTRAT_ARTICLE_STAT(m){
       "information des salariés et, s'il existe, consultation du comité social et économique ;",
       "procès-verbal de démarrage signé par les deux Parties."]],
     ["p","Tant que ces conditions ne sont pas réunies, l'option n'est ni activée ni facturée ; la maintenance se poursuit normalement. Si les caméras existantes ne peuvent pas être utilisées, des capteurs de comptage dédiés sont proposés sur devis."],
+    ...(m.optStat.dureeMois?[["sub","Durée"],
+    ["p",`L'option est souscrite pour une durée de ${ctrEnLettres(m.optStat.dureeMois)} (${m.optStat.dureeMois}) mois à compter du procès-verbal de démarrage, sans dépasser la fin du contrat. Elle prend fin de plein droit à cette échéance, ainsi que sa facturation, sauf prolongation convenue par écrit entre les Parties. La maintenance se poursuit normalement.`]]:[]),
     ["sub","Prix"],
     ["p",`L'option est facturée ${ctrEur(o)} HT, soit ${ctrEur(ctrTTC(o))} TTC par mois, à compter du procès-verbal de démarrage, en plus de la redevance de l'Article 7 et selon les mêmes modalités.`],
     ["sub","Données personnelles"],
@@ -348,12 +370,17 @@ function CONTRAT_ARTICLE_STAT(m){
   ]};
 }
 
-// Contrat signé : x.optionStat={prixHT,depuis}. x.prixHT contient l'option (statistiques, relances et courriers lisent x.prixHT).
+// Contrat signé : x.optionStat={prixHT,depuis,dureeMois,fin} (dureeMois 0 ou absent = durée du contrat, sans fin propre). x.prixHT contient l'option (statistiques, relances et courriers lisent x.prixHT).
+// Options arrivées à terme (ou à moins de 30 jours) : la mensualité doit être ramenée au prix sans option
+function optStatAlertes(){
+  const lim=addDays(getToday(),30);
+  return CLIENTS.flatMap(c=>(c.contratsSignes||[]).filter(x=>!x.resilie&&x.optionStat&&x.optionStat.fin&&x.optionStat.fin<=lim).map(x=>({c,fin:x.optionStat.fin,fini:x.optionStat.fin<getToday()}))).sort((a,b)=>a.fin.localeCompare(b.fin));
+}
 function optStatLigne(c,x){
   if(!MP().video||x.version!=="pro") return "";
   const lien=(txt,act)=>`<button style="border:none;background:none;color:${TH.c1};text-decoration:underline;cursor:pointer;font:inherit;padding:0" onclick="${act}">${txt}</button>`;
   const st="font-size:11px;margin-top:2px;color:"+TH.txt+"77";
-  if(x.optionStat) return `<div style="${st}">📊 Étude statistique : ${fMoney(x.optionStat.prixHT)} HT/mois, comprise ci-dessus, depuis le ${cstatDate(x.optionStat.depuis)}${x.resilie?"":" · "+lien("retirer",`retirerOptStat('${c.id}','${x.id}')`)}</div>`;
+  if(x.optionStat) return `<div style="${st}">📊 Étude statistique : ${fMoney(x.optionStat.prixHT)} HT/mois, comprise ci-dessus, depuis le ${cstatDate(x.optionStat.depuis)}${x.optionStat.fin?(x.optionStat.fin<getToday()?` · <strong style="color:#b91c1c">terminée le ${cstatDate(x.optionStat.fin)}, à retirer</strong>`:` jusqu'au ${cstatDate(x.optionStat.fin)} (${x.optionStat.dureeMois} mois)`):""}${x.resilie?"":" · "+lien("retirer",`retirerOptStat('${c.id}','${x.id}')`)}</div>`;
   return x.resilie?"":`<div style="${st}">📊 ${lien("Ajouter l'option étude statistique",`modalOptStat('${c.id}','${x.id}')`)}</div>`;
 }
 function optStatContrat(clientId,docId){ const c=CLIENTS.find(y=>y.id===clientId); const x=c&&(c.contratsSignes||[]).find(y=>y.id===docId); return x?{c,x}:null; }
@@ -365,6 +392,7 @@ function modalOptStat(clientId,docId){
       <div class="field"><label>Surcoût de l'option (€ HT / mois)</label><input type="number" min="0" step="0.01" id="os-prix" value="${cstatAttr((o.c.contratStat&&o.c.contratStat.prixStat)||"")}"/></div>
       <div class="field"><label>Démarrage de l'étude</label><input type="date" id="os-date" value="${getToday()}"/></div>
     </div>
+    ${optDureeChamp("os-duree")}
     <div style="background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:9px;padding:10px 12px;font-size:12.5px">À ajouter une fois l'étude démarrée. Si le contrat signé ne prévoit pas cette option, faites d'abord signer un avenant.</div>`,
     `<button class="btn-cancel" onclick="closeModal()">Annuler</button>
      <button class="btn-save" style="background:${TH.c1}" onclick="saveOptStat('${clientId}','${docId}')">Ajouter</button>`);
@@ -373,9 +401,13 @@ function saveOptStat(clientId,docId){
   const o=optStatContrat(clientId,docId); if(!o||o.x.optionStat) return;
   const prix=cstatNb(document.getElementById("os-prix").value), depuis=document.getElementById("os-date").value;
   if(!prix||!depuis){ alert("Indiquez le prix et la date de démarrage."); return; }
-  o.x.optionStat={prixHT:prix,depuis};
+  const dureeMois=optDureeLire("os-duree");
+  if(dureeMois===null){ alert(OPT_DUREE_ERREUR); return; }
+  const fin=dureeMois?ctrAddMonths(depuis,dureeMois):"", ech=ctrEcheance(o.x);
+  if(fin&&ech&&fin>ech&&!confirm(`L'option irait jusqu'au ${fDateA(fin)}, après l'échéance du contrat (${fDateA(ech)}). Continuer quand même ?`)) return;
+  o.x.optionStat={prixHT:prix,depuis,...(dureeMois?{dureeMois,fin}:{})};
   o.x.prixHT=ctrArrondi(Number(o.x.prixHT||0)+prix);
-  logActivity("Option étude statistique ajoutée",`${o.c.nom} — ${ctrEur(prix)} HT/mois`);
+  logActivity("Option étude statistique ajoutée",`${o.c.nom} — ${ctrEur(prix)} HT/mois${dureeMois?` pendant ${dureeMois} mois`:""}`);
   closeModal();renderPage();
 }
 function retirerOptStat(clientId,docId){
