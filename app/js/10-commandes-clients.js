@@ -189,6 +189,7 @@ function bccVersFacture(id){
   else if(facPaye(nf)>0)nf.statut="partiel";
   b.statut="facture";
   b.factureNum=num;
+  b.factureId=nf.id;
   saveData();
   logActivity("BC→Facture",`${b.num} → ${num} (BC archivé)`);
   alert(`Facture ${num} créée !\nLe bon de commande ${b.num} a été archivé.`);

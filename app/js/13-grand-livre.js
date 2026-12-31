@@ -16,7 +16,7 @@ function glcFacturesClient(c){
 function glcBCClient(c){ return BCCLIENTS.filter(b=>b.clientId===c.id); }
 // Retrouve la chaîne devis → bon de commande → facture
 function glcChaineFacture(f){
-  const bc=BCCLIENTS.find(b=>b.factureNum&&b.factureNum===f.num&&(b.clientId===f.clientId||!f.clientId));
+  const bc=BCCLIENTS.find(b=>bcFacture(b)===f);
   const dv=bc&&bc.devisId?DEVIS.find(d=>d.id===bc.devisId):null;
   return {bc,dv:dv||null,devisNum:dv?dv.num:(bc&&bc.devisNum)||f.devisNum||""};
 }
@@ -133,10 +133,22 @@ function renderGrandLivreClient(c){
   </div>`;
 }
 
-function glcFacDuBC(bc){
-  if(!bc.factureNum) return null;
-  return FACTURES.find(x=>x.num===bc.factureNum&&x.clientId===bc.clientId)||FACTURES.find(x=>x.num===bc.factureNum)||null;
+// Facture d'un bon de commande : par son identifiant, sinon par son numéro chez le même client,
+// sinon (numéro de facture changé à la main) la seule facture de ce client reliée à aucun autre BC.
+// Jamais la facture d'un autre client.
+function bcFacture(bc){
+  if(!bc||bc.statut!=="facture"&&!bc.factureNum&&!bc.factureId) return null;
+  const memeClient=x=>x.clientId===bc.clientId||(!x.clientId&&!bc.clientId);
+  if(bc.factureId){const f=FACTURES.find(x=>x.id===bc.factureId);if(f)return f;}
+  if(bc.factureNum){const f=FACTURES.find(x=>x.num===bc.factureNum&&memeClient(x));if(f)return f;}
+  if(!bc.clientId) return null;
+  const prises=new Set(BCCLIENTS.filter(b=>b!==bc&&b.clientId===bc.clientId).map(b=>{
+    if(b.factureId&&FACTURES.some(x=>x.id===b.factureId)) return b.factureId;
+    const f=b.factureNum&&FACTURES.find(x=>x.num===b.factureNum&&x.clientId===b.clientId);return f?f.id:null;}).filter(Boolean));
+  const libres=FACTURES.filter(x=>x.clientId===bc.clientId&&!prises.has(x.id)&&x.statut!=="annulee");
+  return libres.length===1?libres[0]:null;
 }
+function glcFacDuBC(bc){ return bcFacture(bc); }
 // Correspondance devis → bon de commande → facture → règlements
 function renderGlcCorrespondances(c){
   const devis=DEVIS.filter(d=>d.clientId===c.id&&["accepte","transforme"].includes(d.statut)||(d.clientId===c.id&&BCCLIENTS.some(b=>b.devisId===d.id)));
