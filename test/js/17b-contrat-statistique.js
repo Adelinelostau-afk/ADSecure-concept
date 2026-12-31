@@ -284,3 +284,97 @@ function genererContratStatPDF(clientId){
   logActivity("Génération contrat","Contrat gestion et étude statistique (PDF) : "+c.nom);
   closeModal();renderPage();
 }
+
+// ══ Option « étude statistique » du contrat de maintenance professionnel (17-contrats.js) ══
+// Sans l'option, le contrat de maintenance sort identique au mot près.
+function optStatChamps(c){
+  const prix=(c.contratStat&&c.contratStat.prixStat)||"";
+  return `<div style="border:1.5px solid #3286A033;background:#3286A00d;border-radius:9px;padding:10px 12px;margin:4px 0 8px">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;cursor:pointer"><input type="checkbox" id="ctr-optstat" onchange="document.getElementById('ctr-optstat-det').style.display=this.checked?'block':'none'"/> 📊 Ajouter l'option étude statistique (surcoût mensuel)</label>
+    <div id="ctr-optstat-det" style="display:none;margin-top:8px">
+      <div class="field" style="margin-bottom:4px"><label>Surcoût de l'option (€ HT / mois)</label><input type="number" min="0" step="0.01" id="ctr-optstat-prix" value="${cstatAttr(prix)}"/></div>
+      <div style="font-size:11.5px;color:#64748b">S'ajoute à la mensualité du forfait. Client professionnel uniquement. Facturée à partir du démarrage de l'étude.</div>
+    </div>
+  </div>`;
+}
+function optStatLire(){
+  const e=document.getElementById("ctr-optstat"); if(!e||!e.checked) return null;
+  return {prixHT:cstatNb(document.getElementById("ctr-optstat-prix").value)};
+}
+function optStatControle(opts){
+  if(!opts.optStat) return true;
+  if(opts.version!=="pro"){ alert("L'option étude statistique est réservée aux clients professionnels : choisissez la version « Client professionnel »."); return false; }
+  if(!opts.optStat.prixHT){ alert("Indiquez le prix mensuel de l'option étude statistique."); return false; }
+  return true;
+}
+function contratStatRecap(m){
+  const o=m.optStat.prixHT, tot=ctrArrondi(Number(m.prixHT||0)+o);
+  return [["Option étude statistique",`${ctrEur(o)} HT, soit ${ctrEur(ctrTTC(o))} TTC par mois, à partir du démarrage de l'étude`],
+    ...(m.forfait||m.prixPerso?[["Total mensuel, option démarrée",`${ctrEur(tot)} HT, soit ${ctrEur(ctrTTC(tot))} TTC`]]:[])];
+}
+function ctrArrondi(n){ return Math.round(n*100)/100; }
+function CONTRAT_ARTICLE_STAT(m){
+  const o=m.optStat.prixHT;
+  return {t:"Option : étude statistique de fréquentation",b:[
+    ["sub","Contenu"],
+    ["p","Le Prestataire fournit chaque mois des comptages de fréquentation agrégés et anonymes portant sur le mois civil écoulé. Le rapport est remis au format PDF au plus tard le 10 du mois suivant. Selon les points de comptage retenus par écrit entre les Parties, il comprend :"],
+    ["bullets",["les entrées et sorties, par heure et par jour ;","les heures et jours de pointe ;","la fréquentation des zones principales, sans addition au total du site ;","le nombre de véhicules et l'occupation du parking, sans lecture des plaques."]],
+    ["p","Les résultats sont des estimations, comparées avant la mise en service à un comptage manuel d'au moins une heure par point de comptage. Le Client reste seul responsable des décisions prises à partir de ces résultats."],
+    ["sub","Limites impératives"],
+    ["p","L'étude ne comporte ni reconnaissance faciale, ni identification, ni suivi individuel, ni analyse de l'âge, du genre, de l'origine ou des émotions, ni enregistrement du son. Elle ne sert ni à contrôler les salariés, ni à prendre une décision visant une personne. Les images analysées ne sont pas conservées à cette fin ; aucun résultat ne porte sur une période inférieure à une heure."],
+    ["sub","Conditions préalables au démarrage"],
+    ["bullets",[
+      "confirmation écrite, par le délégué à la protection des données du Client ou un conseil juridique, que la méthode de comptage est licite sur le site ;",
+      "autorisation préfectorale en cours de validité lorsqu'elle est requise, modifiée si nécessaire ;",
+      "analyse d'impact réalisée, ou justification écrite de son absence ;",
+      "registre des traitements, panneaux et information du public mis à jour pour mentionner la finalité statistique ;",
+      "information des salariés et, s'il existe, consultation du comité social et économique ;",
+      "procès-verbal de démarrage signé par les deux Parties."]],
+    ["p","Tant que ces conditions ne sont pas réunies, l'option n'est ni activée ni facturée ; la maintenance se poursuit normalement. Si les caméras existantes ne peuvent pas être utilisées, des capteurs de comptage dédiés sont proposés sur devis."],
+    ["sub","Prix"],
+    ["p",`L'option est facturée ${ctrEur(o)} HT, soit ${ctrEur(ctrTTC(o))} TTC par mois, à compter du procès-verbal de démarrage, en plus de la redevance de l'Article 7 et selon les mêmes modalités.`],
+    ["sub","Données personnelles"],
+    ["p","Par complément à l'Article 9, le Client donne instruction au Prestataire de traiter les images pour produire ces statistiques anonymes, le Client restant responsable de ce traitement. Le Prestataire peut s'appuyer sur des partenaires techniques et répond de leur travail. Aucun partenaire n'accède aux images sans l'autorisation écrite préalable du Client, donnée après communication de son identité et de sa mission."],
+    ["sub","Fin de l'option"],
+    ["p","Chaque Partie peut mettre fin à l'option seule, par écrit, avec un préavis de deux (2) mois, sans indemnité et sans effet sur le reste du contrat, par exception à l'Article 10.2. L'option est suspendue immédiatement si une autorité l'exige ou si une condition préalable n'est plus remplie."],
+  ]};
+}
+
+// Contrat signé : x.optionStat={prixHT,depuis}. x.prixHT contient l'option (statistiques, relances et courriers lisent x.prixHT).
+function optStatLigne(c,x){
+  if(!MP().video||x.version!=="pro") return "";
+  const lien=(txt,act)=>`<button style="border:none;background:none;color:${TH.c1};text-decoration:underline;cursor:pointer;font:inherit;padding:0" onclick="${act}">${txt}</button>`;
+  const st="font-size:11px;margin-top:2px;color:"+TH.txt+"77";
+  if(x.optionStat) return `<div style="${st}">📊 Étude statistique : ${fMoney(x.optionStat.prixHT)} HT/mois, comprise ci-dessus, depuis le ${cstatDate(x.optionStat.depuis)}${x.resilie?"":" · "+lien("retirer",`retirerOptStat('${c.id}','${x.id}')`)}</div>`;
+  return x.resilie?"":`<div style="${st}">📊 ${lien("Ajouter l'option étude statistique",`modalOptStat('${c.id}','${x.id}')`)}</div>`;
+}
+function optStatContrat(clientId,docId){ const c=CLIENTS.find(y=>y.id===clientId); const x=c&&(c.contratsSignes||[]).find(y=>y.id===docId); return x?{c,x}:null; }
+function modalOptStat(clientId,docId){
+  const o=optStatContrat(clientId,docId); if(!o) return;
+  showModal("Option étude statistique",`
+    <div style="font-size:13px;margin-bottom:10px"><strong>${ctrEsc(o.c.nom)}</strong><br/><span style="color:#64748b">Mensualité actuelle : ${fMoney(o.x.prixHT||0)} HT</span></div>
+    <div class="field-row">
+      <div class="field"><label>Surcoût de l'option (€ HT / mois)</label><input type="number" min="0" step="0.01" id="os-prix" value="${cstatAttr((o.c.contratStat&&o.c.contratStat.prixStat)||"")}"/></div>
+      <div class="field"><label>Démarrage de l'étude</label><input type="date" id="os-date" value="${getToday()}"/></div>
+    </div>
+    <div style="background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:9px;padding:10px 12px;font-size:12.5px">À ajouter une fois l'étude démarrée. Si le contrat signé ne prévoit pas cette option, faites d'abord signer un avenant.</div>`,
+    `<button class="btn-cancel" onclick="closeModal()">Annuler</button>
+     <button class="btn-save" style="background:${TH.c1}" onclick="saveOptStat('${clientId}','${docId}')">Ajouter</button>`);
+}
+function saveOptStat(clientId,docId){
+  const o=optStatContrat(clientId,docId); if(!o||o.x.optionStat) return;
+  const prix=cstatNb(document.getElementById("os-prix").value), depuis=document.getElementById("os-date").value;
+  if(!prix||!depuis){ alert("Indiquez le prix et la date de démarrage."); return; }
+  o.x.optionStat={prixHT:prix,depuis};
+  o.x.prixHT=ctrArrondi(Number(o.x.prixHT||0)+prix);
+  logActivity("Option étude statistique ajoutée",`${o.c.nom} — ${ctrEur(prix)} HT/mois`);
+  closeModal();renderPage();
+}
+function retirerOptStat(clientId,docId){
+  const o=optStatContrat(clientId,docId); if(!o||!o.x.optionStat) return;
+  if(!confirm(`Retirer l'option étude statistique de ${o.c.nom} ? La mensualité reviendra à ${ctrEur(ctrArrondi(Number(o.x.prixHT||0)-o.x.optionStat.prixHT))} HT.`)) return;
+  o.x.prixHT=ctrArrondi(Number(o.x.prixHT||0)-o.x.optionStat.prixHT);
+  delete o.x.optionStat;
+  logActivity("Option étude statistique retirée",o.c.nom);
+  renderPage();
+}

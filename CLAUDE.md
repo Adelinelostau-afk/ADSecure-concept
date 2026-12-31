@@ -40,6 +40,7 @@
 ## Contrat gestion + étude statistique
 - `17b-contrat-statistique.js` : contrat professionnel séparé du contrat de maintenance, bouton « Gestion + statistiques » de la fiche client (métier avec vidéo). Saisies gardées dans `client.contratStat`. Un champ vide sort surligné entre crochets. Aucun prix ni donnée client dans le code (dépôt public).
 - 30/12/2026 : ajouté en version de test, en attente de validation d'Adeline.
+- 31/12/2026 (test, à valider) : option « étude statistique » à cocher dans le contrat de maintenance pro (`opts.optStat` → `CONTRAT_ARTICLE_STAT`, PDF et Word) et sur un contrat signé (`x.optionStat`, prix inclus dans `x.prixHT`). Sans l'option, contrat identique à la production.
 
 ## Profils métier
 - Registre `METIERS` dans l'appli (sécurité, électricité, plomberie/CVC, bâtiment, services, générique). `TH.metier` = profil choisi ; `TH.metierPerso` = listes personnalisées par l'abonné ; `MP()` = profil effectif ; `appliquerMetier()` recalcule `PARC_TYPES`, `PARC_ICON`, `PARC_CAT_TYPE`, `RI_CHECK` et écrit `TH.systemeLibelle` / `TH.accesMateriel` (lus par les relances).

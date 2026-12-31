@@ -225,6 +225,7 @@ function renderContratsSignesSection(c){
         <div style="font-size:11px;color:${TH.txt}77;margin-top:2px">📅 ${vis.length} visite(s) au Planning${proch?` · prochaine le ${fDate(proch.date)}`:""}
           ${peutPlanifier?` · <button style="border:none;background:none;color:${TH.c1};text-decoration:underline;cursor:pointer;font:inherit;padding:0" onclick="planifierVisitesBtn('${c.id}','${x.id}')">planifier les visites manquantes</button>`:""}</div>
         ${x.note?`<div style="font-size:11px;color:${TH.txt}88;font-style:italic;margin-top:2px">${ctrEsc(x.note)}</div>`:""}
+        ${optStatLigne(c,x)}
         ${renderContratL215Box(c,x)}
       </div>
       <div style="display:flex;gap:5px;flex-shrink:0">
@@ -535,6 +536,7 @@ function CONTRAT_TEXTE(m){
     ["p","☐ Je demande expressément que les prestations commencent avant la fin du délai de rétractation."],
     ["p","Le Prestataire rembourse la totalité des sommes versées, déduction faite le cas échéant du montant proportionnel ci-dessus, au plus tard quatorze (14) jours à compter de la réception de la décision de rétractation."],
   ]});
+  if(m.optStat) arts.push(CONTRAT_ARTICLE_STAT(m));
   return arts.filter(Boolean).map((a,i)=>({...a,n:i+1,b:a.b.filter(Boolean)}));
 }
 
@@ -586,7 +588,7 @@ function buildContratModel(clientId,opts){
   const contactCli=[c.tel,c.email].filter(Boolean).join(" · ");
   const adresse=opts.adresseSite||c.adresse||"[Adresse complète du site]";
   return {
-    c, part, forfaits, forfaitId, forfait, prixHT, prixPerso:perso,
+    c, part, forfaits, forfaitId, forfait, prixHT, prixPerso:perso, optStat:!part&&!!MP().video&&opts.optStat||null,
     prestataire:{nom:prestNom,siege:TH.contratSiege},
     prestRows:[
       ["Raison sociale",prestNom],
@@ -628,7 +630,7 @@ function contratRecapRows(m){
     ["TVA applicable",`${String(CONTRAT_TVA).replace(".",",")} % (Martinique)`],
     ["Délai panne bloquante",m.delaiBloquant],
     ["Délai panne partielle",m.delaiPartiel],
-  ].concat(MP().video?[["Télésurveillance / télémaintenance","Non proposée — interventions sur site uniquement"]]:[]).concat(maxC&&m.c.nbCameras>maxC?[[`Nombre de ${MP().unite[1]}`,`${m.c.nbCameras} (au-delà de ${maxC} : tarification sur devis)`]]:[]);
+  ].concat(m.optStat?contratStatRecap(m):[]).concat(MP().video?[["Télésurveillance / télémaintenance","Non proposée — interventions sur site uniquement"]]:[]).concat(maxC&&m.c.nbCameras>maxC?[[`Nombre de ${MP().unite[1]}`,`${m.c.nbCameras} (au-delà de ${maxC} : tarification sur devis)`]]:[]);
 }
 function contratNoteGrille(){
   const maxC=contratMaxCameras();
@@ -667,6 +669,7 @@ function modalContrat(clientId){
       <div class="field"><label>Date de signature</label><input type="date" id="ctr-date" value="${getToday()}"/></div>
       <div class="field"><label>Adresse du site (si différente)</label><input id="ctr-adresse" value="${(c.adresse||"").replace(/"/g,'&quot;')}"/></div>
     </div>
+    ${MP().video?optStatChamps(c):""}
     <div style="font-size:11.5px;color:#94a3b8;margin-top:4px">Version choisie selon la catégorie du client (${c.cat||"—"}). Délais, tribunal, médiateur et grille modifiables dans Paramètres › Apparence.</div>
     ${!TH.contratMediateur?`<div style="font-size:11.5px;color:#b45309;margin-top:6px">⚠️ Médiateur de la consommation non renseigné (obligatoire pour la version particulier).</div>`:""}
     ${!(TH.contratTexteL215||"").trim()?`<div style="font-size:11.5px;color:#b45309;margin-top:6px">⚠️ Texte légal de l'Annexe 4 non renseigné (obligatoire pour la version particulier) — Paramètres › Apparence.</div>`:""}
@@ -683,6 +686,7 @@ function contratOptsFromModal(){
     prixPerso:document.getElementById("ctr-prix").value,
     dateEffet:document.getElementById("ctr-date").value,
     adresseSite:document.getElementById("ctr-adresse").value.trim(),
+    optStat:optStatLire(),
   };
 }
 function blocksToHTML(blocks){
@@ -698,6 +702,7 @@ function rowsToHTML(rows,cls){ return `<table class="${cls}">${rows.map(([l,v])=
 function genererContratPDF(clientId){
   const opts=contratOptsFromModal();
   if(!opts.forfaitId){alert("Choisissez un forfait.");return;}
+  if(!optStatControle(opts)) return;
   const m=buildContratModel(clientId,opts);
   const articles=CONTRAT_TEXTE(m);
   const doc=`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><title>${ctrEsc(FV("contrat"))} — ${ctrEsc(m.clientNom)}</title>
@@ -780,6 +785,7 @@ function genererContratPDF(clientId){
 function genererContratWord(clientId){
   const opts=contratOptsFromModal();
   if(!opts.forfaitId){alert("Choisissez un forfait.");return;}
+  if(!optStatControle(opts)) return;
   if(typeof docx==="undefined"){
     const script=document.createElement("script");
     script.src="https://cdn.jsdelivr.net/npm/docx@9.6.1/dist/index.umd.cjs";
