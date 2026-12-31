@@ -28,6 +28,7 @@
 - 31/12/2026 : validé par Adeline, publié : contrat gestion + étude statistique, option étude statistique, dates avec année, version pro des sociétés VIP, grille tarifaire complétable. Contrats et courrier comparés : identiques hors dates.
 - 31/12/2026 : app.html + app/ = version de test (outils/publier.py), validé par Adeline : lien BC → facture (`bcFacture`, `factureId`). Test et production identiques.
 - 31/12/2026 : demandé par Adeline, publié directement : contrat « Gestion + statistiques » à 36 mois (17b-contrat-statistique.js seul recopié ; le contrat de maintenance reste à 60 mois). Écart restant test/app : `--sand` dans style.css.
+- 31/12/2026 : demandé par Adeline, publié directement : article 18 « Continuité et pérennité du Système » du contrat « Gestion + statistiques », AD Secure uniquement (`isADS(TH)`).
 - La liste `FOURNISSEURS` est désormais enregistrée avec les données (avant : jamais sauvegardée, reconstituée au chargement depuis COMMANDES/FACFOURN).
 - Inscription publique pas encore ouverte : noindex d'inscription.html et bouton « Essai gratuit » de logiciel.html laissés en l'état (CGV/médiateur et passage Supabase Pro à faire d'abord).
 

@@ -172,6 +172,11 @@ function CONTRAT_STAT_TEXTE(c,d){
     {t:"Droit applicable et litiges",b:[
       ["p","Le contrat est soumis au droit français. Les parties recherchent d'abord une solution amiable pendant 30 jours à compter de la notification écrite du différend. À défaut d'accord, le litige est porté devant le tribunal compétent selon les règles de droit commun."],
       ["p","Toute modification du contrat fait l'objet d'un avenant signé par les deux parties."]]},
+    // Engagement propre à AD Secure Concept : absent des contrats des autres abonnés
+    ...(isADS(TH)?[{t:"Continuité et pérennité du Système",b:[
+      ["p","Le départ d'un dirigeant ou d'un associé du Prestataire ne met pas fin au contrat. Le Prestataire en informe le Client par écrit et lui indique son nouvel interlocuteur."],
+      ["p","Les dirigeants du Prestataire en fonction à la signature resteront présents aux côtés du Client, même s'ils quittent l'entreprise, jusqu'à la fin du contrat. Ils rechercheront avec lui des solutions pour pérenniser le Système : transmission des informations techniques, accompagnement du nouvel interlocuteur ou orientation vers un autre professionnel qualifié."],
+      ["p","Cet engagement est une obligation de moyens. Il s'exerce dans le respect de la confidentialité et de la protection des données prévues aux articles 10 et 11. Toute prestation supplémentaire fait l'objet d'un devis accepté par le Client."]]}]:[]),
   ].map((a,i)=>({...a,n:i+1}));
 }
 function CONTRAT_STAT_ANNEXES(c,d){
