@@ -1,6 +1,6 @@
 // Documents et e-mails : toujours aux couleurs de l'entreprise, quel que soit le thème de l'utilisateur
 ["factureDocHTML","devisDocHTML","cgvHTML","ajouterCgvPdf","riDocHTML","dossierRemiseHTML","genererBonCommandePDF","genererBCClientPDF",
- "genererContratPDF","buildContratDocx","genererCourrierReconduction","imprimerCertificatSignature"].forEach(n=>{
+ "genererContratPDF","contratStatHTML","buildContratDocx","genererCourrierReconduction","imprimerCertificatSignature"].forEach(n=>{
   if(typeof window[n]==="function") window[n]=avecCouleursEntreprise(window[n]);
   else console.warn("Couleurs entreprise : fonction absente",n);
 });

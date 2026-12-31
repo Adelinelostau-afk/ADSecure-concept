@@ -7,7 +7,7 @@
 
 ## Organisation du code (découpé le 21/10/2026)
 - La page (`test.html`) ne contient que le HTML et le petit script du bandeau test. Le style est dans `test/style.css`, le code dans `test/js/NN-rubrique.js`, chargés dans l'ordre des numéros (scripts classiques, portée globale partagée : comme l'ancien script unique).
-- Fichiers : 01-base (helpers, rôles, données, thème, mode test, sauvegardes, navigation, modales), 02-clients, 03-agenda, 04-stock-fournisseurs, 05-factures-banque-caisse, 06-paiements-relances (`SigMail` + `RelancesCore`), 07-tableau-de-bord-factures (tableau de bord + édition factures), 08-pdf-prospects, 09-devis-catalogue, 10-commandes-clients, 11-signature-envoi, 12-statistiques, 13-grand-livre, 14-metiers, 15-parc-interventions, 16-remise-fiche-client, 17-contrats, 18-pages-reglages-demarrage (renderPage, panneaux, utilisateurs, `bootApp()` en dernier).
+- Fichiers : 01-base (helpers, rôles, données, thème, mode test, sauvegardes, navigation, modales), 02-clients, 03-agenda, 04-stock-fournisseurs, 05-factures-banque-caisse, 06-paiements-relances (`SigMail` + `RelancesCore`), 07-tableau-de-bord-factures (tableau de bord + édition factures), 08-pdf-prospects, 09-devis-catalogue, 10-commandes-clients, 11-signature-envoi, 12-statistiques, 13-grand-livre, 14-metiers, 15-parc-interventions, 16-remise-fiche-client, 17-contrats, 17b-contrat-statistique, 18-pages-reglages-demarrage (renderPage, panneaux, utilisateurs, `bootApp()` en dernier).
 - Règle : le code exécuté au chargement d'un fichier ne doit utiliser que ce qui est défini dans ce fichier ou un fichier précédent (le reste ne sert qu'après `bootApp()`). Un nouveau fichier = l'ajouter dans la page à sa place.
 - Après chaque modification : `python3 outils/verifier.py test.html` (syntaxe de chaque fichier) puis `python3 outils/versions.py test.html` (met à jour les `?v=` pour que l'iPad ne garde pas l'ancien fichier en cache).
 - Découpage vérifié : code recollé identique octet pour octet, mêmes 1 850 noms globaux, 12 pages + 12 panneaux + contrat/courrier/dossier de remise rendus à l'identique.
@@ -36,6 +36,10 @@
 ## Supabase
 - Projet « AD Secure » (`tcszogqlvqpxrtdirkto`, région UE). Isolation entre entreprises par RLS + trigger `profiles_guard` (pas d'auto-promotion, pas de changement de tenant).
 - Le rôle `anon` n'a aucun droit sur les tables ; les pages publiques passent par des fonctions Edge.
+
+## Contrat gestion + étude statistique
+- `17b-contrat-statistique.js` : contrat professionnel séparé du contrat de maintenance, bouton « Gestion + statistiques » de la fiche client (métier avec vidéo). Saisies gardées dans `client.contratStat`. Un champ vide sort surligné entre crochets. Aucun prix ni donnée client dans le code (dépôt public).
+- 30/12/2026 : ajouté en version de test, en attente de validation d'Adeline.
 
 ## Profils métier
 - Registre `METIERS` dans l'appli (sécurité, électricité, plomberie/CVC, bâtiment, services, générique). `TH.metier` = profil choisi ; `TH.metierPerso` = listes personnalisées par l'abonné ; `MP()` = profil effectif ; `appliquerMetier()` recalcule `PARC_TYPES`, `PARC_ICON`, `PARC_CAT_TYPE`, `RI_CHECK` et écrit `TH.systemeLibelle` / `TH.accesMateriel` (lus par les relances).

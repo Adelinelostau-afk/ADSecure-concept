@@ -203,6 +203,7 @@ function renderContratsSignesSection(c){
       <div><div class="section-title" style="color:${TH.txt}">📑 ${FV("contrats")} signés</div><div class="section-sub">${list.length} contrat(s)</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-add" style="background:#6d28d910;color:#6d28d9;border:1.5px solid #6d28d933" onclick="modalContrat('${c.id}')">📄 Générer</button>
+        ${MP().video?`<button class="btn-add" style="background:#3286A010;color:#3286A0;border:1.5px solid #3286A033" onclick="modalContratStat('${c.id}')">📊 Gestion + statistiques</button>`:""}
         <button class="btn-add" style="background:${TH.c1};color:#fff" onclick="modalContratSigne('${c.id}')">＋ Ajouter un contrat signé</button>
       </div>
     </div>
