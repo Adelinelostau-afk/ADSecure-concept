@@ -29,6 +29,7 @@
 - 31/12/2026 : app.html + app/ = version de test (outils/publier.py), validé par Adeline : lien BC → facture (`bcFacture`, `factureId`). Test et production identiques.
 - 31/12/2026 : demandé par Adeline, publié directement : contrat « Gestion + statistiques » à 36 mois (17b-contrat-statistique.js seul recopié ; le contrat de maintenance reste à 60 mois). Écart restant test/app : `--sand` dans style.css.
 - 31/12/2026 : demandé par Adeline, publié directement : article 18 « Continuité et pérennité du Système » du contrat « Gestion + statistiques », AD Secure uniquement (`isADS(TH)`).
+- 31/12/2026 : demandé par Adeline, publié : même article « Continuité et pérennité du Système » en dernier article du contrat de maintenance pro, AD Secure uniquement (17-contrats.js seul recopié). La durée de l'option statistique (07, 17b) reste en test.
 - La liste `FOURNISSEURS` est désormais enregistrée avec les données (avant : jamais sauvegardée, reconstituée au chargement depuis COMMANDES/FACFOURN).
 - Inscription publique pas encore ouverte : noindex d'inscription.html et bouton « Essai gratuit » de logiciel.html laissés en l'état (CGV/médiateur et passage Supabase Pro à faire d'abord).
 

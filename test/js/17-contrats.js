@@ -577,6 +577,12 @@ function CONTRAT_TEXTE(m){
     ["p","Le Prestataire rembourse la totalité des sommes versées, déduction faite le cas échéant du montant proportionnel ci-dessus, au plus tard quatorze (14) jours à compter de la réception de la décision de rétractation."],
   ]});
   if(m.optStat) arts.push(CONTRAT_ARTICLE_STAT(m));
+  // Engagement propre à AD Secure Concept, version professionnelle : toujours le dernier article
+  if(!part&&isADS(TH)) arts.push({t:"Continuité et pérennité du Système",b:[
+    ["p","Le départ d'un dirigeant ou d'un associé du Prestataire ne met pas fin au contrat. Le Prestataire en informe le Client par écrit et lui indique son nouvel interlocuteur."],
+    ["p","Les dirigeants du Prestataire en fonction à la signature resteront présents aux côtés du Client, même s'ils quittent l'entreprise, jusqu'à la fin du contrat. Ils rechercheront avec lui des solutions pour pérenniser le Système : transmission des informations techniques, accompagnement du nouvel interlocuteur ou orientation vers un autre professionnel qualifié."],
+    ["p","Cet engagement est une obligation de moyens. Il s'exerce dans le respect de la protection des données et de la confidentialité prévues aux Articles 9 et 12. Toute prestation supplémentaire fait l'objet d'un devis accepté par le Client."],
+  ]});
   return arts.filter(Boolean).map((a,i)=>({...a,n:i+1,b:a.b.filter(Boolean)}));
 }
 
