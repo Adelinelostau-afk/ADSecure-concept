@@ -137,7 +137,7 @@ function CONTRAT_STAT_TEXTE(c,d){
         "garantit l'accès au site, l'alimentation électrique et la connexion Internet ;",
         "signale rapidement toute panne et ne fait pas intervenir de tiers sur le Système sans prévenir le Prestataire."]]]},
     {t:"Durée et renouvellement",b:[
-      ["p",`Le contrat prend effet le ${cstatDate(d.debut)} pour une durée de 60 mois. Il se renouvelle ensuite par périodes de 12 mois, sauf refus notifié par lettre recommandée avec avis de réception au moins 2 mois avant l'échéance.`],
+      ["p",`Le contrat prend effet le ${cstatDate(d.debut)} pour une durée de 36 mois. Il se renouvelle ensuite par périodes de 12 mois, sauf refus notifié par lettre recommandée avec avis de réception au moins 2 mois avant l'échéance.`],
       ["p","Le Prestataire rappelle cette faculté au Client par écrit, entre 3 et 1 mois avant la date limite de refus."]]},
     {t:"Prix et révision",b:[
       ["p",`Les prix figurent en annexe 3. Ils sont exprimés en euros hors taxes et majorés de la TVA au taux en vigueur en Martinique, soit ${String(CONTRAT_TVA).replace(".",",")} % à la date de signature.`],
@@ -164,7 +164,7 @@ function CONTRAT_STAT_TEXTE(c,d){
       ["sub","Étude statistique seule"],
       ["p","Chaque partie peut y mettre fin avec un préavis de 2 mois, sans indemnité et sans effet sur le reste du contrat. Elle est suspendue immédiatement si une autorité l'exige ou si une condition de l'article 4.3 n'est plus remplie."],
       ["sub","Départ anticipé du Client"],
-      ["p","Hors faute du Prestataire, le Client qui met fin au contrat avant les 60 mois verse une indemnité égale à 25 % des redevances de gestion hors taxes restant dues jusqu'à l'échéance."]]},
+      ["p","Hors faute du Prestataire, le Client qui met fin au contrat avant les 36 mois verse une indemnité égale à 25 % des redevances de gestion hors taxes restant dues jusqu'à l'échéance."]]},
     {t:"Fin du contrat",b:[
       ["p","Dans les 30 jours suivant la fin du contrat, le Prestataire remet au Client ses identifiants, la documentation du Système et un export de ses statistiques. Il supprime ensuite ses propres accès et les données du Client, sauf obligation légale de conservation."]]},
     {t:"Cession et sous-traitance",b:[
@@ -261,7 +261,7 @@ function contratStatHTML(c,d){
     .sign{display:flex;gap:30px;margin-top:20px;page-break-inside:avoid;min-height:130px} .sign div{flex:1}
   </style></head><body>
     <h1>Contrat de gestion de vidéosurveillance avec étude statistique</h1>
-    <div class="duree">Contrat n° ${cstatTxt(cstatVal(d.num))} · Durée : 60 mois · Client professionnel</div>
+    <div class="duree">Contrat n° ${cstatTxt(cstatVal(d.num))} · Durée : 36 mois · Client professionnel</div>
     <h2>Entre les soussignés</h2>
     ${rows([["Le Prestataire",nom],["Forme juridique",isADS(TH)?"SAS au capital de 300 €":"[forme juridique]"],["Siège social",cstatVal(TH.contratSiege,"adresse")],["SIREN",cstatVal(TH.contratSiren)],["Contact",[TH.tel,TH.email].filter(Boolean).join(" · ")||"[contact]"],["Représenté par",rep]])}
     ${rows([["Le Client",cstatVal(c.nom,"dénomination")],["Forme juridique",cstatVal(c.formeJuridique)],["Adresse",cstatVal(c.adresse,"adresse")],["SIRET",cstatVal(c.siret)],["Représenté par",`${cstatVal(c.contact,"nom")}, ${cstatVal(c.representantQualite,"qualité")}`]])}
