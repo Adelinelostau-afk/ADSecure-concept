@@ -19,7 +19,7 @@ function renderDocsSignesSection(c){
       <span style="font-size:22px">${(x.type||"").startsWith("image/")?"🖼️":"📄"}</span>
       <div style="flex:1;min-width:180px">
         <div style="font-weight:700;font-size:13px;color:${TH.txt}">${x.devisNum?x.devisNum+" — ":""}${x.nom||"Document"}</div>
-        <div style="font-size:11px;color:${TH.txt}77">Signé le ${fDate(x.dateSignature||x.date)} · ajouté le ${fDate(x.date)}${x.taille?" · "+fTaille(x.taille):""}</div>
+        <div style="font-size:11px;color:${TH.txt}77">Signé le ${fDateA(x.dateSignature||x.date)} · ajouté le ${fDateA(x.date)}${x.taille?" · "+fTaille(x.taille):""}</div>
         ${x.note?`<div style="font-size:11px;color:${TH.txt}88;font-style:italic;margin-top:2px">${x.note}</div>`:""}
       </div>
       <div style="display:flex;gap:5px;flex-shrink:0">
@@ -88,7 +88,7 @@ async function voirDocSigne(clientId,docId){
     ?`<img src="${url}" style="max-width:100%;border-radius:10px;border:1px solid #e2e8f0"/>`
     :`<div style="padding:18px;text-align:center;font-size:40px">📄</div>`;
   showModal(x.devisNum||"Devis signé",`
-    <div style="font-size:13px;margin-bottom:10px"><strong>${x.nom}</strong><br/><span style="color:#64748b">Signé le ${fDate(x.dateSignature||x.date)}</span></div>
+    <div style="font-size:13px;margin-bottom:10px"><strong>${x.nom}</strong><br/><span style="color:#64748b">Signé le ${fDateA(x.dateSignature||x.date)}</span></div>
     ${apercu}`,
     `<button class="btn-cancel" onclick="closeModal()">Fermer</button>
      <a href="${url}" target="_blank" rel="noopener" style="padding:9px 18px;border-radius:8px;background:${TH.c1};color:#fff;font-weight:700;font-size:13px;text-decoration:none">↗️ Ouvrir / Télécharger</a>`);
@@ -181,14 +181,14 @@ function planifierVisitesBtn(clientId,docId){
 
 function renderContratL215Box(c,x){
   const i=ctrInfoL215(x); if(!i) return "";
-  if(i.etat==="envoye") return `<div style="font-size:11px;color:#15803d;margin-top:3px">✉️ Courrier de reconduction envoyé le ${fDate(i.envoye)} (échéance du ${fDate(i.ech)})</div>`;
+  if(i.etat==="envoye") return `<div style="font-size:11px;color:#15803d;margin-top:3px">✉️ Courrier de reconduction envoyé le ${fDateA(i.envoye)} (échéance du ${fDateA(i.ech)})</div>`;
   const st={
-    bientot:["#eff6ff","#93c5fd","#1e40af",`✉️ Courrier de reconduction à envoyer entre le ${fDate(i.debut)} et le ${fDate(i.fin)}`],
-    afaire:["#fffbeb","#fcd34d","#92400e",`✉️ Courrier de reconduction à envoyer avant le ${fDate(i.fin)} (obligation légale)`],
-    retard:["#fef2f2","#fca5a5","#991b1b",`⚠️ Courrier de reconduction non envoyé dans les délais : sans lui, le client pourra résilier sans frais à tout moment après le ${fDate(i.ech)}. Envoyez-le au plus vite.`],
+    bientot:["#eff6ff","#93c5fd","#1e40af",`✉️ Courrier de reconduction à envoyer entre le ${fDateA(i.debut)} et le ${fDateA(i.fin)}`],
+    afaire:["#fffbeb","#fcd34d","#92400e",`✉️ Courrier de reconduction à envoyer avant le ${fDateA(i.fin)} (obligation légale)`],
+    retard:["#fef2f2","#fca5a5","#991b1b",`⚠️ Courrier de reconduction non envoyé dans les délais : sans lui, le client pourra résilier sans frais à tout moment après le ${fDateA(i.ech)}. Envoyez-le au plus vite.`],
   }[i.etat];
   return `<div style="background:${st[0]};border:1.5px solid ${st[1]};color:${st[2]};border-radius:9px;padding:8px 10px;font-size:12px;margin-top:6px">
-    ${st[3]}<div style="font-size:11px;opacity:.85;margin-top:2px">Date limite de refus par le client : ${fDate(i.limite)} · échéance : ${fDate(i.ech)}</div>
+    ${st[3]}<div style="font-size:11px;opacity:.85;margin-top:2px">Date limite de refus par le client : ${fDateA(i.limite)} · échéance : ${fDateA(i.ech)}</div>
     <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
       <button class="btn-sm" style="border-color:${st[1]};background:#fff;color:${st[2]};width:auto;padding:4px 10px" onclick="genererCourrierReconduction('${c.id}','${x.id}')">📄 Préparer le courrier</button>
       ${i.etat!=="bientot"?`<button class="btn-sm" style="border-color:#86efac;background:#f0fdf4;color:#15803d;width:auto;padding:4px 10px" onclick="marquerInfoEnvoyee('${c.id}','${x.id}')">✓ Marquer envoyé</button>`:""}
@@ -203,6 +203,7 @@ function renderContratsSignesSection(c){
       <div><div class="section-title" style="color:${TH.txt}">📑 ${FV("contrats")} signés</div><div class="section-sub">${list.length} contrat(s)</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-add" style="background:#6d28d910;color:#6d28d9;border:1.5px solid #6d28d933" onclick="modalContrat('${c.id}')">📄 Générer</button>
+        ${MP().video?`<button class="btn-add" style="background:#3286A010;color:#3286A0;border:1.5px solid #3286A033" onclick="modalContratStat('${c.id}')">📊 Gestion + statistiques</button>`:""}
         <button class="btn-add" style="background:${TH.c1};color:#fff" onclick="modalContratSigne('${c.id}')">＋ Ajouter un contrat signé</button>
       </div>
     </div>
@@ -220,10 +221,11 @@ function renderContratsSignesSection(c){
           <span style="font-weight:700;font-size:13px;color:${TH.txt}">${ctrEsc(x.forfaitLabel||"Contrat")} · ${fMoney(x.prixHT||0)} HT/mois</span>
           ${badge(lbl,bg,col)}
         </div>
-        <div style="font-size:11px;color:${TH.txt}77">${x.version==="pro"?"Pro":"Particulier"} · du ${fDate(x.dateSignature)} au ${fDate(x.dateFin)}${!x.resilie&&ech!==x.dateFin?` · reconduit jusqu'au ${fDate(ech)}`:""}${x.taille?" · "+fTaille(x.taille):""}</div>
-        <div style="font-size:11px;color:${TH.txt}77;margin-top:2px">📅 ${vis.length} visite(s) au Planning${proch?` · prochaine le ${fDate(proch.date)}`:""}
+        <div style="font-size:11px;color:${TH.txt}77">${x.version==="pro"?"Pro":"Particulier"} · du ${fDateA(x.dateSignature)} au ${fDateA(x.dateFin)}${!x.resilie&&ech!==x.dateFin?` · reconduit jusqu'au ${fDateA(ech)}`:""}${x.taille?" · "+fTaille(x.taille):""}</div>
+        <div style="font-size:11px;color:${TH.txt}77;margin-top:2px">📅 ${vis.length} visite(s) au Planning${proch?` · prochaine le ${fDateA(proch.date)}`:""}
           ${peutPlanifier?` · <button style="border:none;background:none;color:${TH.c1};text-decoration:underline;cursor:pointer;font:inherit;padding:0" onclick="planifierVisitesBtn('${c.id}','${x.id}')">planifier les visites manquantes</button>`:""}</div>
         ${x.note?`<div style="font-size:11px;color:${TH.txt}88;font-style:italic;margin-top:2px">${ctrEsc(x.note)}</div>`:""}
+        ${optStatLigne(c,x)}
         ${renderContratL215Box(c,x)}
       </div>
       <div style="display:flex;gap:5px;flex-shrink:0">
@@ -241,14 +243,14 @@ function modalContratSigne(clientId){
   showModal("Ajouter un contrat signé",`
     <div class="field-row">
       <div class="field"><label>Version</label><select id="cs-version">
-        <option value="part"${c.cat!=="Pro"?" selected":""}>Particulier</option>
-        <option value="pro"${c.cat==="Pro"?" selected":""}>Professionnel</option>
+        <option value="part"${ctrVersionAuto(c)==="part"?" selected":""}>Particulier</option>
+        <option value="pro"${ctrVersionAuto(c)==="pro"?" selected":""}>Professionnel</option>
       </select></div>
       <div class="field"><label>Date de signature</label><input type="date" id="cs-date" value="${getToday()}"/></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Forfait</label><select id="cs-forfait">
-        ${forfaits.map(f=>`<option value="${f.id}"${f.id===autoId?" selected":""}>${f.label} — ${f.prix} € HT</option>`).join("")}
+        ${ctrOptionsForfait(autoId,false)}
       </select></div>
       <div class="field"><label>Mensualité HT (si différente)</label><input type="number" min="0" step="0.01" id="cs-prix" placeholder="Vide = tarif du forfait"/></div>
     </div>
@@ -271,6 +273,7 @@ async function saveContratSigne(clientId){
   const dateSignature=document.getElementById("cs-date").value||getToday();
   const forfait=(TH.contratForfaits||[]).find(x=>x.id===document.getElementById("cs-forfait").value);
   const prixSaisi=document.getElementById("cs-prix").value;
+  if(prixSaisi===""&&!(forfait&&Number(forfait.prix)>0)){csMsg("Choisissez un forfait ou indiquez la mensualité.");return;}
   const avecVisites=document.getElementById("cs-visites").checked;
   const btn=document.getElementById("cs-btn"); if(btn){btn.disabled=true;btn.textContent="⟳ Envoi…";}
   const ext=(f.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -305,7 +308,7 @@ async function voirContratSigne(clientId,docId){
     ?`<img src="${url}" style="max-width:100%;border-radius:10px;border:1px solid #e2e8f0"/>`
     :`<div style="padding:18px;text-align:center;font-size:40px">📑</div>`;
   showModal(`Contrat ${ctrEsc(x.forfaitLabel||"")}`,`
-    <div style="font-size:13px;margin-bottom:10px"><strong>${ctrEsc(x.nom)}</strong><br/><span style="color:#64748b">Du ${fDate(x.dateSignature)} au ${fDate(x.dateFin)} · ${fMoney(x.prixHT||0)} HT/mois</span></div>
+    <div style="font-size:13px;margin-bottom:10px"><strong>${ctrEsc(x.nom)}</strong><br/><span style="color:#64748b">Du ${fDateA(x.dateSignature)} au ${fDateA(x.dateFin)} · ${fMoney(x.prixHT||0)} HT/mois</span></div>
     ${apercu}`,
     `<button class="btn-cancel" onclick="closeModal()">Fermer</button>
      <a href="${url}" target="_blank" rel="noopener" style="padding:9px 18px;border-radius:8px;background:${TH.c1};color:#fff;font-weight:700;font-size:13px;text-decoration:none">↗️ Ouvrir / Télécharger</a>`);
@@ -334,13 +337,15 @@ function supprContratSigne(clientId,docId){
 function marquerInfoEnvoyee(clientId,docId){
   const c=CLIENTS.find(y=>y.id===clientId); const x=c&&(c.contratsSignes||[]).find(y=>y.id===docId); if(!x) return;
   const i=ctrInfoL215(x); if(!i) return;
-  const d=prompt("Date d'envoi du courrier (JJ/MM/AAAA) :",fDate(getToday()));
+  const d=prompt("Date d'envoi du courrier (JJ/MM/AAAA) :",fDateA(getToday()));
   if(d===null) return;
   const m=d.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  const iso=m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:getToday();
+  const iso=m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:"";
+  const v=iso?new Date(iso+"T12:00:00"):null;
+  if(!v||isNaN(v)||ctrYMD(v)!==iso){ alert("Date non reconnue : utilisez le format JJ/MM/AAAA. Rien n'a été enregistré."); return; }
   x.infoReconduction=x.infoReconduction||{};
   x.infoReconduction[i.ech]=iso;
-  logActivity("Courrier de reconduction envoyé",`${c.nom} — échéance du ${fDate(i.ech)}`);
+  logActivity("Courrier de reconduction envoyé",`${c.nom} — échéance du ${fDateA(i.ech)}`);
   saveData(); renderPage();
 }
 function genererCourrierReconduction(clientId,docId){
@@ -367,13 +372,13 @@ function genererCourrierReconduction(clientId,docId){
   </style></head><body>
     <div class="exp"><div class="nom">${ctrEsc(prest)}</div><div>${contactPrest}</div></div>
     <div class="dest"><strong>${ctrEsc(c.nom)}</strong><br/>${ctrEsc(c.adresse||"")}</div>
-    <div class="date">Le ${fDate(getToday())}</div>
+    <div class="date">Le ${fDateL(getToday())}</div>
     <div class="objet">Objet : information sur la reconduction de votre ${ctrEsc(FV("contrat").toLowerCase())} (article L. 215-1 du Code de la consommation)</div>
     <p>Madame, Monsieur,</p>
-    <p>Le ${ctrEsc(FV("contrat").toLowerCase())} de votre ${ctrEsc(MP().systeme)}${x.forfaitLabel?` (forfait ${ctrEsc(x.forfaitLabel)})`:""}, conclu le ${fDate(x.dateSignature)}, arrive au terme de sa période en cours le <strong>${fDate(i.ech)}</strong>.</p>
+    <p>Le ${ctrEsc(FV("contrat").toLowerCase())} de votre ${ctrEsc(MP().systeme)}${x.forfaitLabel?` (forfait ${ctrEsc(x.forfaitLabel)})`:""}, conclu le ${fDateL(x.dateSignature)}, arrive au terme de sa période en cours le <strong>${fDateL(i.ech)}</strong>.</p>
     <p>Sauf refus de votre part, il sera reconduit tacitement pour une durée de douze (12) mois, conformément à son article 2, aux conditions en vigueur, soit actuellement ${ctrEur(x.prixHT)} HT, soit ${ctrEur(ctrTTC(x.prixHT))} TTC par mois.</p>
     <p>Conformément à l'article L. 215-1 du Code de la consommation, nous vous informons que vous pouvez refuser cette reconduction. Il vous suffit de nous faire part de votre décision ${moyens}, au plus tard à la date indiquée ci-dessous.</p>
-    <div class="encadre"><div class="lbl">Date limite de non-reconduction</div><div class="dt">${fDate(i.limite)}</div></div>
+    <div class="encadre"><div class="lbl">Date limite de non-reconduction</div><div class="dt">${fDateL(i.limite)}</div></div>
     <p>Si vous ne faites rien, votre contrat se poursuivra et nous continuerons à assurer ${TH.contratPrestation||"la maintenance de votre installation"}${TH.contratClauseVisites!==undefined?TH.contratClauseVisites:", dont les visites préventives semestrielles"}.</p>
     <p>Nous restons à votre disposition pour toute question et vous prions d'agréer, Madame, Monsieur, l'expression de nos salutations distinguées.</p>
     <div class="sign">${ctrEsc(TH.contratRepresentant)}<br/>${ctrEsc(TH.contratQualite)}, ${ctrEsc(prest)}</div>
@@ -382,7 +387,7 @@ function genererCourrierReconduction(clientId,docId){
   const w=window.open("","_blank");
   if(!w){alert("Veuillez autoriser les fenêtres pop-up pour générer le courrier.");return;}
   w.document.write(doc);w.document.close();
-  logActivity("Courrier de reconduction préparé",`${c.nom} — échéance du ${fDate(i.ech)}`);
+  logActivity("Courrier de reconduction préparé",`${c.nom} — échéance du ${fDateA(i.ech)}`);
 }
 window.modalContratSigne=modalContratSigne; window.saveContratSigne=saveContratSigne; window.voirContratSigne=voirContratSigne; window.toggleResilContrat=toggleResilContrat; window.supprContratSigne=supprContratSigne;
 window.planifierVisitesBtn=planifierVisitesBtn; window.marquerInfoEnvoyee=marquerInfoEnvoyee; window.genererCourrierReconduction=genererCourrierReconduction;
@@ -534,6 +539,7 @@ function CONTRAT_TEXTE(m){
     ["p","☐ Je demande expressément que les prestations commencent avant la fin du délai de rétractation."],
     ["p","Le Prestataire rembourse la totalité des sommes versées, déduction faite le cas échéant du montant proportionnel ci-dessus, au plus tard quatorze (14) jours à compter de la réception de la décision de rétractation."],
   ]});
+  if(m.optStat) arts.push(CONTRAT_ARTICLE_STAT(m));
   return arts.filter(Boolean).map((a,i)=>({...a,n:i+1,b:a.b.filter(Boolean)}));
 }
 
@@ -557,16 +563,50 @@ function CONTRAT_ANNEXE_L215(){
   const t=(TH.contratTexteL215||"").split(/\n+/).map(s=>s.trim()).filter(Boolean);
   return t.length?t.map(s=>["p",s]):[["p","[À compléter : texte intégral des articles du Code de la consommation visés par l'article L. 215-4 (reconduction des contrats de prestation de services), à coller une fois pour toutes dans Paramètres › Apparence.]"]];
 }
+// Version proposée : un client VIP est professionnel s'il a une forme juridique, un SIRET ou un nom de société
+function ctrVersionAuto(c){
+  if(c.cat==="Pro") return "pro";
+  if(c.cat==="VIP"&&(c.formeJuridique||c.siret||/\b(SA|SAS|SASU|SARL|EURL|SCI|SNC|SELARL|SCOP|SCP|GIE)\b/.test(c.nom||""))) return "pro";
+  return "part";
+}
+function ctrForfaitsTries(){ return (TH.contratForfaits||[]).slice().sort((a,b)=>a.min-b.min); }
+// Nombres de caméras sans forfait, ou couverts par deux forfaits
+function ctrGrilleDefauts(){
+  const fs=ctrForfaitsTries(), out=[], u=MP().unite[1]; let suiv=1;
+  fs.forEach(f=>{
+    if(f.max!=null&&f.max<f.min) out.push({txt:`« ${f.label} » : le maxi est inférieur au mini`});
+    if(f.min>suiv) out.push({min:suiv,max:f.min-1,txt:f.min-1===suiv?`aucun forfait pour ${suiv} ${u}`:`aucun forfait de ${suiv} à ${f.min-1} ${u}`});
+    else if(f.min<suiv) out.push({txt:`« ${f.label} » chevauche le forfait précédent`});
+    if(!(Number(f.prix)>0)) out.push({txt:`« ${f.label} » n'a pas de prix`});
+    suiv=f.max==null?Infinity:Math.max(suiv,f.max+1);
+  });
+  return out;
+}
+function ajouterForfait(){
+  const trou=ctrGrilleDefauts().find(d=>d.min), max=contratMaxCameras();
+  if(!trou&&max==null&&(TH.contratForfaits||[]).length){ alert("Le dernier forfait est sans maximum : fixez d'abord son maxi."); return; }
+  const f={id:"f"+uid(),label:"Nouveau forfait",min:trou?trou.min:(max||0)+1,max:trou?trou.max:(max||0)+4,prix:0};
+  TH.contratForfaits=[...(TH.contratForfaits||[]),f].sort((a,b)=>a.min-b.min);
+  saveData();renderPanel();
+}
+function supprimerForfait(i){
+  const f=(TH.contratForfaits||[])[i]; if(!f||!confirm(`Supprimer le forfait « ${f.label} » ? Les contrats déjà signés ne changent pas.`)) return;
+  TH.contratForfaits=TH.contratForfaits.filter((_,k)=>k!==i);
+  saveData();renderPanel();
+}
+function ctrOptionsForfait(autoId,avecTranche){
+  return (autoId?"":`<option value="" selected>— Choisir —</option>`)+(TH.contratForfaits||[]).map(f=>`<option value="${f.id}"${f.id===autoId?" selected":""}>${avecTranche?`${f.label} (${forfaitLabel(f)}) — ${f.prix} € HT/mois`:`${f.label} — ${f.prix} € HT`}</option>`).join("");
+}
 function contratForfaitAuto(nbCameras){
   if(nbCameras===""||nbCameras===null||nbCameras===undefined) return "";
-  const n=Number(nbCameras); const fs=TH.contratForfaits||[];
+  const n=Number(nbCameras); const fs=ctrForfaitsTries();
   if(!n||!fs.length) return "";
   const f=fs.find(f=>n>=f.min&&(f.max==null||n<=f.max));
   if(f) return f.id;
   const last=fs[fs.length-1];
   return (last&&last.max!=null&&n>last.max)?last.id:"";
 }
-function contratMaxCameras(){ const fs=TH.contratForfaits||[]; const last=fs[fs.length-1]; return last&&last.max!=null?last.max:null; }
+function contratMaxCameras(){ const fs=ctrForfaitsTries(); const last=fs[fs.length-1]; return last&&last.max!=null?last.max:null; }
 function forfaitLabel(f){
   const u=MP().unite;
   if(f.max==null) return `${f.min} ${u[1]} et plus`;
@@ -574,7 +614,7 @@ function forfaitLabel(f){
 }
 function buildContratModel(clientId,opts){
   const c=CLIENTS.find(x=>x.id===clientId)||{};
-  const part=opts.version?opts.version==="part":(c.cat!=="Pro");
+  const part=opts.version?opts.version==="part":ctrVersionAuto(c)==="part";
   const forfaits=TH.contratForfaits||[];
   const forfaitId=opts.forfaitId||contratForfaitAuto(c.nbCameras)||(forfaits[0]&&forfaits[0].id)||"";
   const forfait=forfaits.find(f=>f.id===forfaitId);
@@ -585,7 +625,7 @@ function buildContratModel(clientId,opts){
   const contactCli=[c.tel,c.email].filter(Boolean).join(" · ");
   const adresse=opts.adresseSite||c.adresse||"[Adresse complète du site]";
   return {
-    c, part, forfaits, forfaitId, forfait, prixHT, prixPerso:perso,
+    c, part, forfaits, forfaitId, forfait, prixHT, prixPerso:perso, optStat:!part&&!!MP().video&&opts.optStat||null,
     prestataire:{nom:prestNom,siege:TH.contratSiege},
     prestRows:[
       ["Raison sociale",prestNom],
@@ -627,7 +667,7 @@ function contratRecapRows(m){
     ["TVA applicable",`${String(CONTRAT_TVA).replace(".",",")} % (Martinique)`],
     ["Délai panne bloquante",m.delaiBloquant],
     ["Délai panne partielle",m.delaiPartiel],
-  ].concat(MP().video?[["Télésurveillance / télémaintenance","Non proposée — interventions sur site uniquement"]]:[]).concat(maxC&&m.c.nbCameras>maxC?[[`Nombre de ${MP().unite[1]}`,`${m.c.nbCameras} (au-delà de ${maxC} : tarification sur devis)`]]:[]);
+  ].concat(m.optStat?contratStatRecap(m):[]).concat(MP().video?[["Télésurveillance / télémaintenance","Non proposée — interventions sur site uniquement"]]:[]).concat(maxC&&m.c.nbCameras>maxC?[[`Nombre de ${MP().unite[1]}`,`${m.c.nbCameras} (au-delà de ${maxC} : tarification sur devis)`]]:[]);
 }
 function contratNoteGrille(){
   const maxC=contratMaxCameras();
@@ -644,9 +684,10 @@ function modalContrat(clientId){
   const autoId=contratForfaitAuto(c.nbCameras);
   const maxC=contratMaxCameras();
   const surDevis=maxC&&c.nbCameras>maxC;
-  const versionAuto=c.cat==="Pro"?"pro":"part";
+  const versionAuto=ctrVersionAuto(c);
   showModal(`${FV("contrat")} — ${c.nom}`,`
     ${!c.nbCameras?`<div style="background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-bottom:10px">Nombre de ${MP().unite[1]} non renseigné sur la fiche client — choisissez le forfait manuellement, ou <button style="border:none;background:none;color:#6d28d9;text-decoration:underline;cursor:pointer;font:inherit;padding:0" onclick="closeModal();modalClient('${c.id}')">complétez la fiche</button>.</div>`:""}
+    ${c.nbCameras&&!autoId?`<div style="background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-bottom:10px">Aucun forfait ne correspond à ${c.nbCameras} ${MP().unite[1]}. Complétez la grille tarifaire dans les Réglages, ou choisissez un forfait et indiquez une mensualité personnalisée.</div>`:""}
     ${surDevis?`<div style="background:#eff6ff;border:1.5px solid #93c5fd;color:#1e40af;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-bottom:10px">${c.nbCameras} ${MP().unite[1]} : au-delà de ${maxC}, tarif sur devis — indiquez la mensualité personnalisée ci-dessous.</div>`:""}
     <div class="field"><label>Version du contrat</label>
       <select id="ctr-version">
@@ -657,7 +698,7 @@ function modalContrat(clientId){
     <div class="field-row">
       <div class="field"><label>Forfait</label>
         <select id="ctr-forfait">
-          ${forfaits.map(f=>`<option value="${f.id}"${f.id===autoId?" selected":""}>${f.label} (${forfaitLabel(f)}) — ${f.prix} € HT/mois</option>`).join("")}
+          ${ctrOptionsForfait(autoId,true)}
         </select>
       </div>
       <div class="field"><label>Mensualité personnalisée (€ HT)</label><input type="number" min="0" step="0.01" id="ctr-prix" placeholder="Vide = tarif du forfait"/></div>
@@ -666,6 +707,7 @@ function modalContrat(clientId){
       <div class="field"><label>Date de signature</label><input type="date" id="ctr-date" value="${getToday()}"/></div>
       <div class="field"><label>Adresse du site (si différente)</label><input id="ctr-adresse" value="${(c.adresse||"").replace(/"/g,'&quot;')}"/></div>
     </div>
+    ${MP().video?optStatChamps(c):""}
     <div style="font-size:11.5px;color:#94a3b8;margin-top:4px">Version choisie selon la catégorie du client (${c.cat||"—"}). Délais, tribunal, médiateur et grille modifiables dans Paramètres › Apparence.</div>
     ${!TH.contratMediateur?`<div style="font-size:11.5px;color:#b45309;margin-top:6px">⚠️ Médiateur de la consommation non renseigné (obligatoire pour la version particulier).</div>`:""}
     ${!(TH.contratTexteL215||"").trim()?`<div style="font-size:11.5px;color:#b45309;margin-top:6px">⚠️ Texte légal de l'Annexe 4 non renseigné (obligatoire pour la version particulier) — Paramètres › Apparence.</div>`:""}
@@ -675,6 +717,11 @@ function modalContrat(clientId){
     <button class="btn-save" style="background:${TH.c1}" onclick="genererContratPDF('${c.id}')">📄 PDF</button>
   `);
 }
+function ctrPrixControle(opts){
+  const f=(TH.contratForfaits||[]).find(x=>x.id===opts.forfaitId);
+  if(String(opts.prixPerso||"").trim()!==""||(f&&Number(f.prix)>0)) return true;
+  alert("Ce forfait n'a pas de prix : indiquez une mensualité personnalisée ou complétez la grille tarifaire."); return false;
+}
 function contratOptsFromModal(){
   return {
     version:document.getElementById("ctr-version").value,
@@ -682,13 +729,15 @@ function contratOptsFromModal(){
     prixPerso:document.getElementById("ctr-prix").value,
     dateEffet:document.getElementById("ctr-date").value,
     adresseSite:document.getElementById("ctr-adresse").value.trim(),
+    optStat:optStatLire(),
   };
 }
+function ctrInsec(t){ return String(t==null?"":t).replace(/ ([;:€%»])/g,"\u00a0$1").replace(/« /g,"«\u00a0"); }
 function blocksToHTML(blocks){
   return blocks.map(([type,val])=>{
-    if(type==="p") return `<p class="art-p">${ctrEsc(val)}</p>`;
-    if(type==="sub") return `<p class="art-sub">${ctrEsc(val)}</p>`;
-    if(type==="bullets") return `<ul class="art-ul">${val.map(x=>`<li>${ctrEsc(x)}</li>`).join("")}</ul>`;
+    if(type==="p") return `<p class="art-p">${ctrEsc(ctrInsec(val))}</p>`;
+    if(type==="sub") return `<p class="art-sub">${ctrEsc(ctrInsec(val))}</p>`;
+    if(type==="bullets") return `<ul class="art-ul">${val.map(x=>`<li>${ctrEsc(ctrInsec(x))}</li>`).join("")}</ul>`;
     return "";
   }).join("");
 }
@@ -697,6 +746,7 @@ function rowsToHTML(rows,cls){ return `<table class="${cls}">${rows.map(([l,v])=
 function genererContratPDF(clientId){
   const opts=contratOptsFromModal();
   if(!opts.forfaitId){alert("Choisissez un forfait.");return;}
+  if(!ctrPrixControle(opts)||!optStatControle(opts)) return;
   const m=buildContratModel(clientId,opts);
   const articles=CONTRAT_TEXTE(m);
   const doc=`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><title>${ctrEsc(FV("contrat"))} — ${ctrEsc(m.clientNom)}</title>
@@ -715,7 +765,7 @@ function genererContratPDF(clientId){
     .et{text-align:center;font-weight:700;margin:10px 0}
     h3.art{color:${TH.sidebar};font-size:13.5px;margin:16px 0 6px;page-break-after:avoid}
     p.art-p{margin-bottom:8px;text-align:justify}
-    p.art-sub{font-weight:700;margin:8px 0 5px}
+    p.art-sub{font-weight:700;margin:8px 0 5px;page-break-after:avoid}
     ul.art-ul{margin:0 0 8px 18px}
     ul.art-ul li{margin-bottom:4px}
     .annexe{color:${TH.c1};font-size:15px;margin:22px 0 10px;border-bottom:2px solid ${TH.c1}33;padding-bottom:4px}
@@ -741,7 +791,7 @@ function genererContratPDF(clientId){
 
     ${articles.map(a=>`<h3 class="art">Article ${a.n} – ${ctrEsc(a.t)}</h3>${blocksToHTML(a.b)}`).join("")}
 
-    <p style="font-style:italic;margin:20px 0 30px">Fait à ______________________, le ${fDate(m.dateEffet)}, en deux exemplaires originaux.</p>
+    <p style="font-style:italic;margin:20px 0 30px">Fait à ______________________, le ${fDateL(m.dateEffet)}, en deux exemplaires originaux.</p>
     <div class="sign">
       <div class="sign-box"><strong>Pour le Prestataire</strong><br/>${ctrEsc(m.prestataire.nom)}<br/>${ctrEsc(TH.contratRepresentant)}, ${ctrEsc(TH.contratQualite)}<br/><br/>Signature :</div>
       <div class="sign-box"><strong>Pour le Client</strong><br/>${ctrEsc(m.clientNom)}<br/><br/>Signature :</div>
@@ -779,6 +829,7 @@ function genererContratPDF(clientId){
 function genererContratWord(clientId){
   const opts=contratOptsFromModal();
   if(!opts.forfaitId){alert("Choisissez un forfait.");return;}
+  if(!ctrPrixControle(opts)||!optStatControle(opts)) return;
   if(typeof docx==="undefined"){
     const script=document.createElement("script");
     script.src="https://cdn.jsdelivr.net/npm/docx@9.6.1/dist/index.umd.cjs";
@@ -792,20 +843,20 @@ function genererContratWord(clientId){
 function buildContratDocx(m){
   const {Document,Paragraph,TextRun,HeadingLevel,AlignmentType,Table,TableRow,TableCell,WidthType,ShadingType,BorderStyle,Header,Footer,PageNumber,LevelFormat,convertInchesToTwip}=docx;
   const articles=CONTRAT_TEXTE(m);
-  const NAVY=(TH.txt||"#37301F").replace("#",""),BLUE=(TH.c1||"#3286A0").replace("#",""),BEIGE=(TH.sand||"#DED3BC").replace("#","");
+  const NAVY=(TH.txt||"#37301F").replace("#",""),BLUE=(TH.c1||"#3286A0").replace("#",""),BEIGE=(TH.sand||"#F3EDE1").replace("#","");
   const borders=()=>({top:{style:BorderStyle.SINGLE,size:2,color:"CCCCCC"},bottom:{style:BorderStyle.SINGLE,size:2,color:"CCCCCC"},left:{style:BorderStyle.SINGLE,size:2,color:"CCCCCC"},right:{style:BorderStyle.SINGLE,size:2,color:"CCCCCC"},insideHorizontal:{style:BorderStyle.SINGLE,size:2,color:"CCCCCC"},insideVertical:{style:BorderStyle.SINGLE,size:2,color:"CCCCCC"}});
-  const heading=(text,pageBreakBefore)=>new Paragraph({heading:HeadingLevel.HEADING_1,pageBreakBefore:!!pageBreakBefore,spacing:{before:300,after:150},children:[new TextRun({text,bold:true,color:BLUE})]});
+  const heading=(text,pageBreakBefore)=>new Paragraph({keepNext:true,heading:HeadingLevel.HEADING_1,pageBreakBefore:!!pageBreakBefore,spacing:{before:300,after:150},children:[new TextRun({text,bold:true,color:BLUE})]});
   const p=(text)=>new Paragraph({spacing:{after:120,line:300},children:[new TextRun({text})]});
   const bullet=(text)=>new Paragraph({numbering:{reference:"main-bullets",level:0},spacing:{after:80},children:[new TextRun({text})]});
-  const sub=(text)=>new Paragraph({spacing:{before:100,after:80},children:[new TextRun({text,bold:true})]});
-  const artNum=(n,title)=>new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:260,after:120},children:[new TextRun({text:`Article ${n} – ${title}`,bold:true,color:NAVY})]});
+  const sub=(text)=>new Paragraph({keepNext:true,spacing:{before:100,after:80},children:[new TextRun({text,bold:true})]});
+  const artNum=(n,title)=>new Paragraph({keepNext:true,heading:HeadingLevel.HEADING_2,spacing:{before:260,after:120},children:[new TextRun({text:`Article ${n} – ${title}`,bold:true,color:NAVY})]});
   const fieldRow=(label,value)=>new TableRow({children:[
     new TableCell({width:{size:3000,type:WidthType.DXA},shading:{type:ShadingType.CLEAR,fill:BEIGE},margins:{top:80,bottom:80,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:label,bold:true,size:20})]})]}),
     new TableCell({width:{size:6200,type:WidthType.DXA},margins:{top:80,bottom:80,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:String(value),size:20})]})]}),
   ]});
   const rowsTable=(rows)=>new Table({width:{size:9200,type:WidthType.DXA},columnWidths:[3000,6200],borders:borders(),rows:rows.map(([l,v])=>fieldRow(l,v))});
   const blocksToDocx=(blocks)=>{const out=[];blocks.forEach(([type,val])=>{
-    if(type==="p") out.push(p(val)); else if(type==="sub") out.push(sub(val)); else if(type==="bullets") val.forEach(x=>out.push(bullet(x)));
+    if(type==="p") out.push(p(ctrInsec(val))); else if(type==="sub") out.push(sub(ctrInsec(val))); else if(type==="bullets") val.forEach(x=>out.push(bullet(ctrInsec(x))));
   });return out;};
   const articleParas=[];
   articles.forEach(a=>{articleParas.push(artNum(a.n,a.t));blocksToDocx(a.b).forEach(x=>articleParas.push(x));});
@@ -842,7 +893,7 @@ function buildContratDocx(m){
         rowsTable(m.clientRows),
         p("Ci-après désignés ensemble « les Parties »."),
         ...articleParas,
-        new Paragraph({spacing:{before:300,after:150},children:[new TextRun({text:`Fait à ______________________, le ${fDate(m.dateEffet)}, en deux exemplaires originaux.`,italics:true})]}),
+        new Paragraph({spacing:{before:300,after:150},children:[new TextRun({text:`Fait à ______________________, le ${fDateL(m.dateEffet)}, en deux exemplaires originaux.`,italics:true})]}),
         new Table({width:{size:9200,type:WidthType.DXA},columnWidths:[4600,4600],borders:noBorders,rows:[new TableRow({children:[
           new TableCell({width:{size:4600,type:WidthType.DXA},children:[
             new Paragraph({children:[new TextRun({text:"Pour le Prestataire",bold:true,color:BLUE})]}),

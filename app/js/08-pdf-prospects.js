@@ -88,7 +88,7 @@ function factureDocHTML(f,impression){
       <table style="margin-bottom:0">
         <thead><tr><th>Date</th><th>Mode</th><th style="text-align:right">Montant</th></tr></thead>
         <tbody>
-          ${f.paiements.map(p=>`<tr><td>${fDate(p.date)}</td><td>${p.mode||"—"}</td><td style="text-align:right">${fMoney(p.montant)}</td></tr>`).join("")}
+          ${f.paiements.map(p=>`<tr><td>${fDateA(p.date)}</td><td>${p.mode||"—"}</td><td style="text-align:right">${fMoney(p.montant)}</td></tr>`).join("")}
         </tbody>
       </table>
       <div style="text-align:right;font-size:13px;margin-top:8px;color:#64748b">
@@ -97,7 +97,7 @@ function factureDocHTML(f,impression){
     </div>`:""}
     <div class="footer">
       Merci de votre confiance.<br/>
-      <div class="mentions">${TH.nom} ${TH.sous}${TH.siret?" · SIRET : "+TH.siret:""}${TH.tvaIntra?" · TVA : "+TH.tvaIntra:""}<br/>${TH.mentionsLegales||"Paiement à réception · En cas de retard, pénalités au taux légal en vigueur."}<br/>Document généré le ${fDate(TODAY)}</div>
+      <div class="mentions">${TH.nom} ${TH.sous}${TH.siret?" · SIRET : "+TH.siret:""}${TH.tvaIntra?" · TVA : "+TH.tvaIntra:""}<br/>${TH.mentionsLegales||"Paiement à réception · En cas de retard, pénalités au taux légal en vigueur."}<br/>Document généré le ${fDateA(TODAY)}</div>
     </div>
     ${impression?`<script>window.onload=()=>{setTimeout(()=>window.print(),400);}<\/script>`:""}
   </body></html>`;

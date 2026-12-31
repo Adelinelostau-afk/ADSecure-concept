@@ -1,6 +1,6 @@
 // Documents et e-mails : toujours aux couleurs de l'entreprise, quel que soit le thème de l'utilisateur
 ["factureDocHTML","devisDocHTML","cgvHTML","ajouterCgvPdf","riDocHTML","dossierRemiseHTML","genererBonCommandePDF","genererBCClientPDF",
- "genererContratPDF","buildContratDocx","genererCourrierReconduction","imprimerCertificatSignature"].forEach(n=>{
+ "genererContratPDF","contratStatHTML","buildContratDocx","genererCourrierReconduction","imprimerCertificatSignature"].forEach(n=>{
   if(typeof window[n]==="function") window[n]=avecCouleursEntreprise(window[n]);
   else console.warn("Couleurs entreprise : fonction absente",n);
 });
@@ -701,14 +701,17 @@ function renderContratsPanel(){
     ${reglageTitre("Grille tarifaire",`Mini et maxi de ${MP().unite[1]}, prix HT par mois`)}
         <div class="p-field">
           ${(TH.contratForfaits||[]).map((f,i)=>`
-            <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
-              <input type="text" value="${f.label}" style="flex:1.3" oninput="TH.contratForfaits[${i}].label=this.value;saveData()" placeholder="Nom"/>
-              <input type="number" min="0" value="${f.min}" style="width:52px" title="Mini ${MP().unite[1]}" oninput="TH.contratForfaits[${i}].min=Number(this.value);saveData()"/>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px">
+              <input type="text" value="${ctrEsc(f.label).replace(/"/g,'&quot;')}" style="flex:1 1 72%;font-weight:600" oninput="TH.contratForfaits[${i}].label=this.value;saveData()" placeholder="Nom"/>
+              <button class="btn-sm btn-danger" onclick="supprimerForfait(${i})" title="Supprimer ce forfait">🗑️</button>
+              <input type="number" min="0" value="${f.min}" style="width:64px;padding-left:10px;padding-right:6px" title="Mini ${MP().unite[1]}" oninput="TH.contratForfaits[${i}].min=Number(this.value);saveData()"/>
               <span style="color:#94a3b8;font-size:12px">à</span>
-              <input type="number" min="0" value="${f.max==null?'':f.max}" style="width:52px" placeholder="∞" title="Maxi ${MP().unite[1]} (vide = illimité)" oninput="TH.contratForfaits[${i}].max=this.value===''?null:Number(this.value);saveData()"/>
-              <input type="number" min="0" step="any" value="${f.prix}" style="width:66px" title="€ HT / mois" oninput="TH.contratForfaits[${i}].prix=Number(this.value);saveData()"/>
+              <input type="number" min="0" value="${f.max==null?'':f.max}" style="width:64px;padding-left:10px;padding-right:6px" placeholder="∞" title="Maxi ${MP().unite[1]} (vide = illimité)" oninput="TH.contratForfaits[${i}].max=this.value===''?null:Number(this.value);saveData()"/>
+              <input type="number" min="0" step="any" value="${f.prix}" style="width:84px;padding-left:10px;padding-right:6px" title="€ HT / mois" oninput="TH.contratForfaits[${i}].prix=Number(this.value);saveData()"/>
               <span style="color:#94a3b8;font-size:11px">€/mois</span>
             </div>`).join("")}
+          ${ctrGrilleDefauts().length?`<div style="background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:9px;padding:8px 10px;font-size:12px;margin:6px 0">⚠️ Grille à compléter : ${ctrEsc(ctrGrilleDefauts().map(d=>d.txt).join(" ; "))}.</div>`:""}
+          <button class="btn-sm" onclick="ajouterForfait()" style="margin-top:4px">＋ Ajouter un forfait</button>
         </div>
 `);
 }

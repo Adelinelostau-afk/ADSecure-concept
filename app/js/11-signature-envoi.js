@@ -237,7 +237,7 @@ async function modalSignEnLigne(devisId){
       <li>Le client voit une copie figée du devis (${fMoney(devisTTC(d))} TTC) et signe au doigt ou à la souris.</li>
       <li>Le devis passe en « Accepté » dans l'appli et vous recevez un e-mail.</li>
       <li>Nom, date, IP et empreinte du document sont conservés comme preuve.</li>
-      <li>Le lien expire à la date de validité du devis${d.validite?" ("+fDate(d.validite)+")":""}.</li>
+      <li>Le lien expire à la date de validité du devis${d.validite?" ("+fDateA(d.validite)+")":""}.</li>
     </ul>
     <div id="sg-msg" style="display:none;margin-top:8px;padding:10px 12px;border-radius:9px;font-size:13px;background:#fef2f2;color:#991b1b"></div>`,
     `<button class="btn-cancel" onclick="closeModal()">Annuler</button>
@@ -434,8 +434,8 @@ function devisDocHTML(d,impression,avecCgv){
       <div class="doc-title">
         <h1>DEVIS</h1>
         <div class="num">${d.num}</div>
-        <div class="num">Date : ${d.date?fDate(d.date):"—"}</div>
-        <div class="num">Valable jusqu'au : ${d.validite?fDate(d.validite):"—"}</div>
+        <div class="num">Date : ${d.date?fDateA(d.date):"—"}</div>
+        <div class="num">Valable jusqu'au : ${d.validite?fDateA(d.validite):"—"}</div>
         ${d.refChantier?`<div class="num" style="font-weight:700;color:${TH.c1}">Réf. chantier : ${d.refChantier.replace(/</g,"&lt;")}</div>`:""}
       </div>
     </div>
@@ -471,7 +471,7 @@ function devisDocHTML(d,impression,avecCgv){
       <div class="sign-box"><div class="lbl">${TH.nom} ${TH.sous}</div></div>
     </div>
     <div class="footer">
-      Devis valable jusqu'au ${d.validite?fDate(d.validite):"—"} · Établi le ${fDate(TODAY)}<br/>
+      Devis valable jusqu'au ${d.validite?fDateA(d.validite):"—"} · Établi le ${fDateA(TODAY)}<br/>
       ${TH.nom} ${TH.sous}${TH.siret?" · SIRET : "+TH.siret:""} · Ce devis ne vaut engagement qu'après acceptation signée.<br/>
       ${TH.mentionsLegales||""}
     </div>

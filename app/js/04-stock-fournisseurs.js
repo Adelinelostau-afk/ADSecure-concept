@@ -596,7 +596,7 @@ function genererBonCommandePDF(id){
       <div class="doc-title">
         <h1>BON DE COMMANDE</h1>
         <div class="num">${c.ref}</div>
-        <div class="num">Date : ${fDate(c.date)}</div>
+        <div class="num">Date : ${fDateA(c.date)}</div>
       </div>
     </div>
     <div class="parties">
@@ -625,7 +625,7 @@ function genererBonCommandePDF(id){
     ${c.notes?`<div class="notes-box"><strong>Notes :</strong> ${c.notes.replace(/</g,"&lt;")}</div>`:""}
     <div class="footer">
       Bon de commande émis par ${TH.nom}.<br/>
-      <div class="mentions">${TH.nom} ${TH.sous}${TH.siret?" · SIRET : "+TH.siret:""}${TH.tvaIntra?" · TVA : "+TH.tvaIntra:""}<br/>Document généré le ${fDate(getToday())}</div>
+      <div class="mentions">${TH.nom} ${TH.sous}${TH.siret?" · SIRET : "+TH.siret:""}${TH.tvaIntra?" · TVA : "+TH.tvaIntra:""}<br/>Document généré le ${fDateA(getToday())}</div>
     </div>
     <script>window.onload=()=>{setTimeout(()=>window.print(),400);}<\/script>
   </body></html>`;
