@@ -322,7 +322,7 @@ function renderClientFiche(){
               ${badge(expired?"Expiré":lbl,expired?"#f1f5f9":bg,expired?"#94a3b8":col)}${signBadge(d)}
             </div>
             <div style="font-size:13px;color:${TH.txt};margin-bottom:3px">${resume}</div>
-            <div style="font-size:11px;color:${TH.txt}66">Émis le ${fDate(d.date)} · Valide jusqu'au ${fDate(d.validite)}</div>
+            <div style="font-size:11px;color:${TH.txt}66">Émis le ${fDateA(d.date)} · Valide jusqu'au ${fDateA(d.validite)}</div>
             ${d.notes?`<div style="font-size:11px;color:${TH.txt}88;font-style:italic;margin-top:3px">${d.notes}</div>`:""}
           </div>
           <div style="text-align:right;flex-shrink:0">

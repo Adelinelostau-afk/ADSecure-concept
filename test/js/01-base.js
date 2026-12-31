@@ -232,6 +232,9 @@ function getToday(){const d=new Date();return d.getFullYear()+"-"+String(d.getMo
 const TODAY=getToday();
 function daysDiff(s){return Math.ceil((new Date(s+"T00:00:00")-new Date(getToday()+"T00:00:00"))/86400000);}
 function fDate(s){return s?new Date(s+"T00:00:00").toLocaleDateString("fr-FR",{day:"2-digit",month:"short"}):"—";}
+// Documents, courriers et contrats : toujours une date avec l'année (31/12/2026 ou 31 décembre 2026)
+function fDateA(s){return s?new Date(s+"T00:00:00").toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"}):"—";}
+function fDateL(s){return s?new Date(s+"T00:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"—";}
 function fMoney(n){return (Number(n)||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2});}
 function uid(){return Date.now()+Math.random().toString(36).slice(2);}
 function getW0(){const d=new Date();const day=d.getDay()===0?6:d.getDay()-1;d.setDate(d.getDate()-day);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}

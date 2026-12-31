@@ -298,7 +298,7 @@ function genererBCClientPDF(id){
       <div class="doc-title">
         <h1>BON DE COMMANDE</h1>
         <div class="num">${b.num}</div>
-        <div class="num">Date : ${b.date?fDate(b.date):"—"}</div>
+        <div class="num">Date : ${b.date?fDateA(b.date):"—"}</div>
         ${b.devisNum?`<div class="num">Devis d'origine : ${b.devisNum}</div>`:""}
         ${b.refChantier?`<div class="num" style="font-weight:700;color:${TH.c1}">Réf. chantier : ${b.refChantier.replace(/</g,"&lt;")}</div>`:""}
       </div>
@@ -334,7 +334,7 @@ function genererBCClientPDF(id){
       <table style="margin-bottom:0">
         <thead><tr><th>Date</th><th>Mode</th><th style="text-align:right">Montant</th></tr></thead>
         <tbody>
-          ${b.paiements.map(p=>`<tr><td>${fDate(p.date)}</td><td>${p.mode||"—"}</td><td style="text-align:right">${fMoney(p.montant)}</td></tr>`).join("")}
+          ${b.paiements.map(p=>`<tr><td>${fDateA(p.date)}</td><td>${p.mode||"—"}</td><td style="text-align:right">${fMoney(p.montant)}</td></tr>`).join("")}
         </tbody>
       </table>
       <div style="text-align:right;font-size:13px;margin-top:8px;color:#64748b">
@@ -346,7 +346,7 @@ function genererBCClientPDF(id){
       <div class="sign-box"><div class="lbl">${TH.nom} ${TH.sous}</div></div>
     </div>
     <div class="footer">
-      Bon de commande établi le ${fDate(TODAY)} · Statut : ${statutLbl}<br/>
+      Bon de commande établi le ${fDateA(TODAY)} · Statut : ${statutLbl}<br/>
       ${TH.nom} ${TH.sous}${TH.siret?" · SIRET : "+TH.siret:""}${TH.tvaIntra?" · TVA : "+TH.tvaIntra:""}<br/>
       ${TH.mentionsLegales||""}
     </div>
