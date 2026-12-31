@@ -111,14 +111,48 @@ window.modalDocSigne=modalDocSigne; window.saveDocSigne=saveDocSigne; window.voi
 // ══════════════════════════════════════════════════════════
 // Même bucket privé que les devis signés (chemin tenant_id/client_id/contrat-xxx.ext,
 // donc mêmes règles d'accès). Métadonnées dans c.contratsSignes.
-const CONTRAT_DUREE_MOIS=60;
-const CONTRAT_NB_VISITES=10; // 2 visites / an pendant 60 mois
+const CONTRAT_DUREE_MOIS=60; // durée proposée par défaut, et durée des contrats enregistrés sans x.dureeMois
+const CONTRAT_DUREES=[12,24,36,48,60,72,84], CONTRAT_DUREE_MIN=6, CONTRAT_DUREE_MAX=120;
+function ctrDuree(x){ return Number(x&&x.dureeMois)||CONTRAT_DUREE_MOIS; }
+// 2 visites / an, à 3, 9, 15… mois, toutes dans la période ferme (60 mois → 10, 36 mois → 6)
+function ctrNbVisites(mois){ return Math.floor((mois+2)/6); }
+// Champ « Durée » : liste + « Autre durée… » (id = liste, id-autre = nombre de mois libre)
+function ctrDureeChamp(id,val,apres){
+  const v=Number(val)||CONTRAT_DUREE_MOIS, libre=!CONTRAT_DUREES.includes(v), maj=apres||"";
+  return `<div class="field"><label>Durée du contrat</label><select id="${id}" onchange="document.getElementById('${id}-autre').style.display=this.value==='autre'?'block':'none';${maj}">
+      ${CONTRAT_DUREES.map(n=>`<option value="${n}"${n===v?" selected":""}>${n} mois (${n/12} an${n>12?"s":""})</option>`).join("")}
+      <option value="autre"${libre?" selected":""}>Autre durée…</option></select>
+    <input type="number" inputmode="numeric" min="${CONTRAT_DUREE_MIN}" max="${CONTRAT_DUREE_MAX}" step="1" id="${id}-autre" value="${libre?v:""}" placeholder="Nombre de mois" style="margin-top:6px;display:${libre?"block":"none"}" oninput="${maj}"/></div>`;
+}
+// Durée choisie en mois, ou null si elle n'est pas valable
+function ctrDureeLire(id){
+  const e=document.getElementById(id); if(!e) return CONTRAT_DUREE_MOIS;
+  const n=Number(e.value==="autre"?document.getElementById(id+"-autre").value:e.value);
+  return Number.isInteger(n)&&n>=CONTRAT_DUREE_MIN&&n<=CONTRAT_DUREE_MAX?n:null;
+}
+const CONTRAT_DUREE_ERREUR=`Indiquez une durée en mois entiers, entre ${CONTRAT_DUREE_MIN} et ${CONTRAT_DUREE_MAX}.`;
+function ctrDureeControle(n){ if(n) return true; alert(CONTRAT_DUREE_ERREUR); return false; }
+// Nombre en lettres (1 à 199), pour la clause de durée
+function ctrEnLettres(n){
+  const u=["","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"];
+  const d=["","","vingt","trente","quarante","cinquante","soixante"];
+  if(n>=100) return "cent"+(n>100?" "+ctrEnLettres(n-100):"");
+  if(n<20) return u[n];
+  if(n>=80) return n===80?"quatre-vingts":"quatre-vingt-"+u[n-80];
+  if(n>=60) return n===60?"soixante":"soixante"+(n===61||n===71?" et ":"-")+u[n-60];
+  const r=n%10; return d[(n-r)/10]+(r===0?"":r===1?" et un":"-"+u[r]);
+}
+function csVisitesTxt(){
+  const n=ctrDureeLire("cs-duree"), e=document.getElementById("cs-visites-txt"); if(!e) return;
+  e.textContent=n?ctrVisitesTxt(n):"Planifier les visites préventives au Planning (tous les 6 mois)";
+}
+function ctrVisitesTxt(mois){ const v=ctrNbVisites(mois); return v>1?`Planifier les ${v} visites préventives au Planning (tous les 6 mois)`:"Planifier la visite préventive au Planning"; }
 function ctrYMD(x){ return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
 // Même quantième n mois plus tard (ramené au dernier jour du mois si besoin)
 function ctrShiftMonths(d,n){ if(!d) return ""; const x=new Date(d+"T12:00:00"); const j=x.getDate(); x.setDate(1); x.setMonth(x.getMonth()+n); const dernier=new Date(x.getFullYear(),x.getMonth()+1,0,12).getDate(); x.setDate(Math.min(j,dernier)); return ctrYMD(x); }
 // Dernier jour d'une période de n mois commençant le jour d
 function ctrAddMonths(d,n){ if(!d) return ""; const x=new Date(d+"T12:00:00"); const j=x.getDate(); x.setDate(1); x.setMonth(x.getMonth()+n); const dernier=new Date(x.getFullYear(),x.getMonth()+1,0,12).getDate(); if(j>dernier){ x.setDate(dernier); } else { x.setDate(j); x.setDate(x.getDate()-1); } return ctrYMD(x); }
-// Échéance de la période en cours (période ferme de 60 mois, puis reconductions de 12 mois)
+// Échéance de la période en cours (période ferme, puis reconductions de 12 mois)
 function ctrEcheance(x){
   let fin=x.dateFin; if(!fin) return "";
   for(let i=0;i<30&&!x.resilie&&fin<getToday();i++) fin=ctrAddMonths(addDays(fin,1),12);
@@ -157,14 +191,14 @@ function contratsAlertesL215(){
 // ── Visites préventives au Planning ──
 function ctrJourOuvre(d){ const w=new Date(d+"T12:00:00").getDay(); return w===6?addDays(d,2):(w===0?addDays(d,1):d); }
 function visitesContrat(x){ return EVENTS.filter(e=>e.contratId===x.id).sort((a,b)=>a.date.localeCompare(b.date)); }
-// Visites à 3, 9, 15… 57 mois : 10 visites espacées de 6 mois, toutes dans la période ferme
+// Visites espacées de 6 mois, selon la durée du contrat (ctrNbVisites)
 function planifierVisitesContrat(c,x,depuis){
-  let n=0;
-  for(let k=1;k<=CONTRAT_NB_VISITES;k++){
+  let n=0; const total=ctrNbVisites(ctrDuree(x));
+  for(let k=1;k<=total;k++){
     const d=ctrJourOuvre(ctrShiftMonths(x.dateSignature,6*k-3));
     if(depuis&&d<depuis) continue;
     if(EVENTS.some(e=>e.contratId===x.id&&e.visiteNum===k)) continue;
-    EVENTS.push({id:uid(),type:"maintenance",titre:`Visite préventive ${k}/${CONTRAT_NB_VISITES}`,client:c.nom,date:d,heure:"09:00",
+    EVENTS.push({id:uid(),type:"maintenance",titre:`Visite préventive ${k}/${total}`,client:c.nom,date:d,heure:"09:00",
       notes:`${FV("contrat")}${x.forfaitLabel?" "+x.forfaitLabel:""}${c.adresse?" — "+c.adresse:""}`,contratId:x.id,clientId:c.id,visiteNum:k});
     n++;
   }
@@ -213,7 +247,7 @@ function renderContratsSignesSection(c){
       const ech=ctrEcheance(x);
       const vis=visitesContrat(x);
       const proch=vis.find(e=>e.date>=getToday());
-      const peutPlanifier=!x.resilie&&vis.length<CONTRAT_NB_VISITES&&x.dateFin>=getToday();
+      const peutPlanifier=!x.resilie&&vis.length<ctrNbVisites(ctrDuree(x))&&x.dateFin>=getToday();
       return `<div style="padding:12px 18px;border-bottom:1px solid #f1f5f9;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
       <span style="font-size:22px">${(x.type||"").startsWith("image/")?"🖼️":"📑"}</span>
       <div style="flex:1;min-width:200px">
@@ -221,7 +255,7 @@ function renderContratsSignesSection(c){
           <span style="font-weight:700;font-size:13px;color:${TH.txt}">${ctrEsc(x.forfaitLabel||"Contrat")} · ${fMoney(x.prixHT||0)} HT/mois</span>
           ${badge(lbl,bg,col)}
         </div>
-        <div style="font-size:11px;color:${TH.txt}77">${x.version==="pro"?"Pro":"Particulier"} · du ${fDateA(x.dateSignature)} au ${fDateA(x.dateFin)}${!x.resilie&&ech!==x.dateFin?` · reconduit jusqu'au ${fDateA(ech)}`:""}${x.taille?" · "+fTaille(x.taille):""}</div>
+        <div style="font-size:11px;color:${TH.txt}77">${x.version==="pro"?"Pro":"Particulier"} · ${ctrDuree(x)} mois · du ${fDateA(x.dateSignature)} au ${fDateA(x.dateFin)}${!x.resilie&&ech!==x.dateFin?` · reconduit jusqu'au ${fDateA(ech)}`:""}${x.taille?" · "+fTaille(x.taille):""}</div>
         <div style="font-size:11px;color:${TH.txt}77;margin-top:2px">📅 ${vis.length} visite(s) au Planning${proch?` · prochaine le ${fDateA(proch.date)}`:""}
           ${peutPlanifier?` · <button style="border:none;background:none;color:${TH.c1};text-decoration:underline;cursor:pointer;font:inherit;padding:0" onclick="planifierVisitesBtn('${c.id}','${x.id}')">planifier les visites manquantes</button>`:""}</div>
         ${x.note?`<div style="font-size:11px;color:${TH.txt}88;font-style:italic;margin-top:2px">${ctrEsc(x.note)}</div>`:""}
@@ -248,6 +282,7 @@ function modalContratSigne(clientId){
       </select></div>
       <div class="field"><label>Date de signature</label><input type="date" id="cs-date" value="${getToday()}"/></div>
     </div>
+    ${ctrDureeChamp("cs-duree",CONTRAT_DUREE_MOIS,"csVisitesTxt()")}
     <div class="field-row">
       <div class="field"><label>Forfait</label><select id="cs-forfait">
         ${ctrOptionsForfait(autoId,false)}
@@ -257,7 +292,7 @@ function modalContratSigne(clientId){
     <div class="field"><label>Fichier (PDF ou photo, ${DOCS_MAX_MO} Mo max)</label>
       <input type="file" id="cs-file" accept="application/pdf,image/*"/></div>
     <div class="field"><label>Note (optionnel)</label><input id="cs-note" placeholder="Ex : signé sur place, mandat SEPA remis…"/></div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px"><input type="checkbox" id="cs-visites" checked/> Planifier les ${CONTRAT_NB_VISITES} visites préventives au Planning (tous les 6 mois)</label>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px"><input type="checkbox" id="cs-visites" checked/> <span id="cs-visites-txt">${ctrVisitesTxt(CONTRAT_DUREE_MOIS)}</span></label>
     <div id="cs-msg" style="display:none;margin-top:12px;padding:10px 12px;border-radius:9px;font-size:13px"></div>`,
     `<button class="btn-cancel" onclick="closeModal()">Annuler</button>
      <button class="btn-save" id="cs-btn" style="background:${TH.c1}" onclick="saveContratSigne('${c.id}')">📎 Enregistrer</button>`);
@@ -274,6 +309,8 @@ async function saveContratSigne(clientId){
   const forfait=(TH.contratForfaits||[]).find(x=>x.id===document.getElementById("cs-forfait").value);
   const prixSaisi=document.getElementById("cs-prix").value;
   if(prixSaisi===""&&!(forfait&&Number(forfait.prix)>0)){csMsg("Choisissez un forfait ou indiquez la mensualité.");return;}
+  const dureeMois=ctrDureeLire("cs-duree");
+  if(!dureeMois){csMsg(CONTRAT_DUREE_ERREUR);return;}
   const avecVisites=document.getElementById("cs-visites").checked;
   const btn=document.getElementById("cs-btn"); if(btn){btn.disabled=true;btn.textContent="⟳ Envoi…";}
   const ext=(f.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -287,7 +324,7 @@ async function saveContratSigne(clientId){
       version:document.getElementById("cs-version").value,
       forfaitId:forfait?forfait.id:"",forfaitLabel:forfait?forfait.label:"",
       prixHT:prixSaisi!==""?Number(prixSaisi):(forfait?forfait.prix:0),
-      dateSignature,dateFin:ctrAddMonths(dateSignature,CONTRAT_DUREE_MOIS),resilie:false,infoReconduction:{},
+      dateSignature,dureeMois,dateFin:ctrAddMonths(dateSignature,dureeMois),resilie:false,infoReconduction:{},
       note:document.getElementById("cs-note").value.trim()};
     c.contratsSignes.push(x);
     const n=avecVisites?planifierVisitesContrat(c,x,getToday()):0;
@@ -414,12 +451,12 @@ function CONTRAT_TEXTE(m){
       ["p",`Le Système concerné est décrit en Annexe 1 (liste et localisation du matériel : ${P.composants}).`],
     ]},
     {n:2,t:"Durée du contrat",b:part?[
-      ["p","Le présent contrat est conclu pour une durée ferme de SOIXANTE (60) mois à compter de sa date de signature (ou de la date de réception du Système si celle-ci est postérieure), mentionnée en fin de document."],
+      ["p",`Le présent contrat est conclu pour une durée ferme de ${ctrEnLettres(m.dureeMois).toUpperCase()} (${m.dureeMois}) mois à compter de sa date de signature (ou de la date de réception du Système si celle-ci est postérieure), mentionnée en fin de document.`],
       ["p","À l'échéance de cette période, le contrat est reconduit tacitement pour des périodes successives de douze (12) mois, sauf dénonciation par l'une des Parties par écrit (lettre recommandée avec accusé de réception ou courrier électronique), au moins un (1) mois avant l'échéance."],
       ["p","Conformément à l'article L. 215-1 du Code de la consommation, le Prestataire informe le Client par écrit, au plus tôt trois (3) mois et au plus tard un (1) mois avant le terme de la période autorisant le rejet de la reconduction, de la possibilité de ne pas reconduire le contrat. À défaut de cette information, le Client peut mettre gratuitement un terme au contrat, à tout moment à compter de la date de reconduction."],
       ["p","Les dispositions du Code de la consommation relatives à la reconduction des contrats de prestation de services sont reproduites intégralement en Annexe 4, conformément à l'article L. 215-4 du Code de la consommation."],
     ]:[
-      ["p","Le présent contrat est conclu pour une durée ferme de SOIXANTE (60) mois à compter de sa date de signature (ou de la date de réception du Système si celle-ci est postérieure), mentionnée en fin de document."],
+      ["p",`Le présent contrat est conclu pour une durée ferme de ${ctrEnLettres(m.dureeMois).toUpperCase()} (${m.dureeMois}) mois à compter de sa date de signature (ou de la date de réception du Système si celle-ci est postérieure), mentionnée en fin de document.`],
       ["p","À l'échéance de cette période, le contrat pourra être reconduit par tacite reconduction pour des périodes successives de douze (12) mois, sauf dénonciation par l'une des Parties par lettre recommandée avec accusé de réception, adressée au moins trois (3) mois avant l'échéance."],
     ]},
     {n:3,t:"Description des prestations de maintenance",b:[
@@ -504,7 +541,7 @@ function CONTRAT_TEXTE(m){
       ["sub","10.2 Résiliation anticipée"],
       ["p",part
         ?`Le Client peut résilier le contrat avant son terme, par écrit, moyennant un préavis d'un (1) mois. En cas de motif légitime dûment justifié (notamment déménagement, vente du bien équipé, décès, perte d'emploi ou situation de surendettement), la résiliation intervient sans frais. À défaut, elle donne lieu au versement d'une indemnité égale à ${m.indemnitePct} % des mensualités restant à courir jusqu'au terme de la période en cours.`
-        :"Toute résiliation anticipée à l'initiative du Client avant le terme des 60 mois pourra donner lieu au paiement d'une indemnité correspondant aux mensualités restant dues, sauf accord contraire entre les Parties."],
+        :`Toute résiliation anticipée à l'initiative du Client avant le terme des ${m.dureeMois} mois pourra donner lieu au paiement d'une indemnité correspondant aux mensualités restant dues, sauf accord contraire entre les Parties.`],
     ]},
     {n:11,t:"Force majeure",b:[
       ["p","Aucune des Parties ne pourra être tenue responsable de l'inexécution de ses obligations résultant d'un cas de force majeure tel que défini par l'article 1218 du Code civil et la jurisprudence des tribunaux français, notamment événement climatique majeur (cyclone), catastrophe naturelle, coupure prolongée de réseau, ou décision administrative."],
@@ -651,6 +688,7 @@ function buildContratModel(clientId,opts){
       ["Ci-après dénommé","« le Client »"],
     ],
     dateEffet:opts.dateEffet||getToday(),
+    dureeMois:ctrDuree(opts),
     delaiBloquant:TH.contratDelaiBloquant,
     delaiPartiel:TH.contratDelaiPartiel,
     tribunal:TH.contratTribunal,
@@ -707,6 +745,7 @@ function modalContrat(clientId){
       <div class="field"><label>Date de signature</label><input type="date" id="ctr-date" value="${getToday()}"/></div>
       <div class="field"><label>Adresse du site (si différente)</label><input id="ctr-adresse" value="${(c.adresse||"").replace(/"/g,'&quot;')}"/></div>
     </div>
+    ${ctrDureeChamp("ctr-duree",CONTRAT_DUREE_MOIS)}
     ${MP().video?optStatChamps(c):""}
     <div style="font-size:11.5px;color:#94a3b8;margin-top:4px">Version choisie selon la catégorie du client (${c.cat||"—"}). Délais, tribunal, médiateur et grille modifiables dans Paramètres › Apparence.</div>
     ${!TH.contratMediateur?`<div style="font-size:11.5px;color:#b45309;margin-top:6px">⚠️ Médiateur de la consommation non renseigné (obligatoire pour la version particulier).</div>`:""}
@@ -728,6 +767,7 @@ function contratOptsFromModal(){
     forfaitId:document.getElementById("ctr-forfait").value,
     prixPerso:document.getElementById("ctr-prix").value,
     dateEffet:document.getElementById("ctr-date").value,
+    dureeMois:ctrDureeLire("ctr-duree"),
     adresseSite:document.getElementById("ctr-adresse").value.trim(),
     optStat:optStatLire(),
   };
@@ -746,7 +786,7 @@ function rowsToHTML(rows,cls){ return `<table class="${cls}">${rows.map(([l,v])=
 function genererContratPDF(clientId){
   const opts=contratOptsFromModal();
   if(!opts.forfaitId){alert("Choisissez un forfait.");return;}
-  if(!ctrPrixControle(opts)||!optStatControle(opts)) return;
+  if(!ctrDureeControle(opts.dureeMois)||!ctrPrixControle(opts)||!optStatControle(opts)) return;
   const m=buildContratModel(clientId,opts);
   const articles=CONTRAT_TEXTE(m);
   const doc=`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><title>${ctrEsc(FV("contrat"))} — ${ctrEsc(m.clientNom)}</title>
@@ -779,7 +819,7 @@ function genererContratPDF(clientId){
   </style></head><body>
     <h1 class="title">${ctrEsc(FV("contrat").toUpperCase())}</h1>
     <div class="sub">${ctrEsc(MP().contratSous)}</div>
-    <div class="duree">Durée : 60 mois · ${m.part?"Client particulier":"Client professionnel"}</div>
+    <div class="duree">Durée : ${m.dureeMois} mois · ${m.part?"Client particulier":"Client professionnel"}</div>
 
     <h2 class="entre">Entre les soussignés</h2>
     <p style="font-weight:700;margin-bottom:6px">LE PRESTATAIRE :</p>
@@ -829,7 +869,7 @@ function genererContratPDF(clientId){
 function genererContratWord(clientId){
   const opts=contratOptsFromModal();
   if(!opts.forfaitId){alert("Choisissez un forfait.");return;}
-  if(!ctrPrixControle(opts)||!optStatControle(opts)) return;
+  if(!ctrDureeControle(opts.dureeMois)||!ctrPrixControle(opts)||!optStatControle(opts)) return;
   if(typeof docx==="undefined"){
     const script=document.createElement("script");
     script.src="https://cdn.jsdelivr.net/npm/docx@9.6.1/dist/index.umd.cjs";
@@ -884,7 +924,7 @@ function buildContratDocx(m){
       children:[
         new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:100},children:[new TextRun({text:FV("contrat").toUpperCase(),bold:true,size:40,color:NAVY})]}),
         new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:100},children:[new TextRun({text:MP().contratSous,size:26,color:BLUE})]}),
-        new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:300},children:[new TextRun({text:`Durée : 60 mois · ${m.part?"Client particulier":"Client professionnel"}`,italics:true,size:22,color:"555555"})]}),
+        new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:300},children:[new TextRun({text:`Durée : ${m.dureeMois} mois · ${m.part?"Client particulier":"Client professionnel"}`,italics:true,size:22,color:"555555"})]}),
         heading("Entre les soussignés"),
         p("LE PRESTATAIRE :"),
         rowsTable(m.prestRows),

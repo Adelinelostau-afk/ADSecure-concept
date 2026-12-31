@@ -2,6 +2,7 @@
 // Document séparé du contrat de maintenance (17-contrats.js), qui n'est pas modifié.
 // Les valeurs saisies sont gardées sur la fiche client : c.contratStat. Un champ vide sort en « [à compléter] » surligné.
 const CSTAT_TXT=["num","debut","site","prixGestion","prixStat","tauxHoraire","deplacement","nbCameras","depannages","representant","qualite","autorisation","autoDebut","autoFin","conservation","enregistreur","methode","contactDonnees","assureur","police","cameras"];
+const CSTAT_DUREE=36; // durée proposée par défaut (mois)
 const CSTAT_METHODES=["Comptage intégré aux caméras existantes","Capteurs de comptage dédiés"];
 function cstatAttr(s){ return ctrEsc(s).replace(/"/g,"&quot;"); }
 function cstatVal(v,quoi){ const t=String(v==null?"":v).trim(); return t||`[${quoi||"à compléter"}]`; }
@@ -12,7 +13,7 @@ function cstatDate(v){ return v?new Date(v+"T12:00:00").toLocaleDateString("fr-F
 function cstatDonnees(c){
   const s=c.contratStat||{};
   return {
-    num:"",debut:"",site:c.adresse||"",prixGestion:"",prixStat:"",tauxHoraire:"",deplacement:"",
+    num:"",debut:"",duree:CSTAT_DUREE,site:c.adresse||"",prixGestion:"",prixStat:"",tauxHoraire:"",deplacement:"",
     nbCameras:c.nbCameras||"",depannages:"",
     representant:(TH.contratRepresentant||"").trim(),qualite:(TH.contratQualite||"").trim(),
     autorisation:"",autoDebut:"",autoFin:"",conservation:"",enregistreur:"",methode:"",contactDonnees:"",assureur:"",police:"",cameras:"",
@@ -36,6 +37,7 @@ function modalContratStat(clientId){
     ${!c.siret||!c.formeJuridique||!c.contact||!c.representantQualite?`<div style="background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-bottom:10px">La fiche client est incomplète (forme juridique, SIRET, représentant ou qualité) : ces mentions sortiront en « à compléter ».</div>`:""}
     ${titre("Contrat")}
     ${ligne(champ("num","N° du contrat"),champ("debut","Date de début",{type:"date"}))}
+    ${ctrDureeChamp("cstat-duree",d.duree)}
     ${champ("site","Site concerné",{ph:"Nom et adresse du site"})}
     ${ligne(champ("representant","Signataire (Prestataire)"),champ("qualite","Qualité"))}
     ${titre("Prix")}
@@ -59,8 +61,9 @@ function modalContratStat(clientId){
     <button class="btn-save" style="background:${TH.c1}" onclick="genererContratStatPDF('${c.id}')">📄 PDF</button>
   `);
 }
-function cstatLire(){ const d={}; CSTAT_TXT.forEach(k=>{const e=document.getElementById("cstat-"+k); if(e) d[k]=e.value.trim();}); return d; }
+function cstatLire(){ const d={}; CSTAT_TXT.forEach(k=>{const e=document.getElementById("cstat-"+k); if(e) d[k]=e.value.trim();}); d.duree=ctrDureeLire("cstat-duree"); return d; }
 function cstatControle(d){
+  if(!ctrDureeControle(d.duree)) return false;
   if(cstatNb(d.conservation)>30){ alert("La durée de conservation des images ne peut pas dépasser un mois (30 jours)."); return false; }
   if(d.autoDebut&&d.autoFin&&d.autoFin<d.autoDebut){ alert("La fin de l'autorisation préfectorale est antérieure à sa délivrance."); return false; }
   return true;
@@ -137,7 +140,7 @@ function CONTRAT_STAT_TEXTE(c,d){
         "garantit l'accès au site, l'alimentation électrique et la connexion Internet ;",
         "signale rapidement toute panne et ne fait pas intervenir de tiers sur le Système sans prévenir le Prestataire."]]]},
     {t:"Durée et renouvellement",b:[
-      ["p",`Le contrat prend effet le ${cstatDate(d.debut)} pour une durée de 36 mois. Il se renouvelle ensuite par périodes de 12 mois, sauf refus notifié par lettre recommandée avec avis de réception au moins 2 mois avant l'échéance.`],
+      ["p",`Le contrat prend effet le ${cstatDate(d.debut)} pour une durée de ${Number(d.duree)||CSTAT_DUREE} mois. Il se renouvelle ensuite par périodes de 12 mois, sauf refus notifié par lettre recommandée avec avis de réception au moins 2 mois avant l'échéance.`],
       ["p","Le Prestataire rappelle cette faculté au Client par écrit, entre 3 et 1 mois avant la date limite de refus."]]},
     {t:"Prix et révision",b:[
       ["p",`Les prix figurent en annexe 3. Ils sont exprimés en euros hors taxes et majorés de la TVA au taux en vigueur en Martinique, soit ${String(CONTRAT_TVA).replace(".",",")} % à la date de signature.`],
@@ -164,7 +167,7 @@ function CONTRAT_STAT_TEXTE(c,d){
       ["sub","Étude statistique seule"],
       ["p","Chaque partie peut y mettre fin avec un préavis de 2 mois, sans indemnité et sans effet sur le reste du contrat. Elle est suspendue immédiatement si une autorité l'exige ou si une condition de l'article 4.3 n'est plus remplie."],
       ["sub","Départ anticipé du Client"],
-      ["p","Hors faute du Prestataire, le Client qui met fin au contrat avant les 36 mois verse une indemnité égale à 25 % des redevances de gestion hors taxes restant dues jusqu'à l'échéance."]]},
+      ["p",`Hors faute du Prestataire, le Client qui met fin au contrat avant les ${Number(d.duree)||CSTAT_DUREE} mois verse une indemnité égale à 25 % des redevances de gestion hors taxes restant dues jusqu'à l'échéance.`]]},
     {t:"Fin du contrat",b:[
       ["p","Dans les 30 jours suivant la fin du contrat, le Prestataire remet au Client ses identifiants, la documentation du Système et un export de ses statistiques. Il supprime ensuite ses propres accès et les données du Client, sauf obligation légale de conservation."]]},
     {t:"Cession et sous-traitance",b:[
@@ -266,7 +269,7 @@ function contratStatHTML(c,d){
     .sign{display:flex;gap:30px;margin-top:20px;page-break-inside:avoid;min-height:130px} .sign div{flex:1}
   </style></head><body>
     <h1>Contrat de gestion de vidéosurveillance avec étude statistique</h1>
-    <div class="duree">Contrat n° ${cstatTxt(cstatVal(d.num))} · Durée : 36 mois · Client professionnel</div>
+    <div class="duree">Contrat n° ${cstatTxt(cstatVal(d.num))} · Durée : ${Number(d.duree)||CSTAT_DUREE} mois · Client professionnel</div>
     <h2>Entre les soussignés</h2>
     ${rows([["Le Prestataire",nom],["Forme juridique",isADS(TH)?"SAS au capital de 300 €":"[forme juridique]"],["Siège social",cstatVal(TH.contratSiege,"adresse")],["SIREN",cstatVal(TH.contratSiren)],["Contact",[TH.tel,TH.email].filter(Boolean).join(" · ")||"[contact]"],["Représenté par",rep]])}
     ${rows([["Le Client",cstatVal(c.nom,"dénomination")],["Forme juridique",cstatVal(c.formeJuridique)],["Adresse",cstatVal(c.adresse,"adresse")],["SIRET",cstatVal(c.siret)],["Représenté par",`${cstatVal(c.contact,"nom")}, ${cstatVal(c.representantQualite,"qualité")}`]])}

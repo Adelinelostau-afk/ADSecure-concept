@@ -47,6 +47,9 @@
 - 31/12/2026 (en production) : option « étude statistique » à cocher dans le contrat de maintenance pro (`opts.optStat` → `CONTRAT_ARTICLE_STAT`, PDF et Word) et sur un contrat signé (`x.optionStat`, prix inclus dans `x.prixHT`). Sans l'option, contrat identique à la production.
 - 31/12/2026 (en production) : dates avec année dans tous les documents (`fDateA` 31/12/2026, `fDateL` 31 décembre 2026 ; `fDate` réservé à l'écran), version pro proposée aux VIP qui sont des sociétés (`ctrVersionAuto`), grille tarifaire : ajout/suppression de forfait et alerte de trou (`ctrGrilleDefauts`), plus de forfait choisi par défaut quand aucun ne correspond.
 
+## Durée des contrats
+- 31/12/2026 (en production, demande d'Adeline) : durée choisie dans les fenêtres « Générer », « Ajouter un contrat signé » (60 mois par défaut) et « Gestion + statistiques » (36 mois par défaut, `contratStat.duree`) : liste 12 à 84 mois ou saisie libre de 6 à 120 (`ctrDureeChamp` / `ctrDureeLire`). Contrat signé : `x.dureeMois` (absent = 60) → `dateFin` et nombre de visites (`ctrNbVisites`). À la durée par défaut, contrats identiques au mot près.
+
 ## Profils métier
 - Registre `METIERS` dans l'appli (sécurité, électricité, plomberie/CVC, bâtiment, services, générique). `TH.metier` = profil choisi ; `TH.metierPerso` = listes personnalisées par l'abonné ; `MP()` = profil effectif ; `appliquerMetier()` recalcule `PARC_TYPES`, `PARC_ICON`, `PARC_CAT_TYPE`, `RI_CHECK` et écrit `TH.systemeLibelle` / `TH.accesMateriel` (lus par les relances).
 - AD Secure est forcé sur `securite` (ADS_TH). Ses contrats et dossiers de remise doivent rester identiques au mot près : vérifier par comparaison avant toute mise en production.
